@@ -125,6 +125,38 @@ t = re.sub(r'VALUE "CompanyName", "[^"]*" "\\0"', f'VALUE "CompanyName", "{FIRMA
 t = re.sub(r'VALUE "LegalCopyright", "[^"]*" "\\0"', f'VALUE "LegalCopyright", "Copyright (C) 2026 {FIRMA}" "\\\\0"', t)
 (APP / rc).write_text(t)
 
+# 8b) Linux: Desktop-Eintrag und Flatpak (Kennung de.trendtreiber.RemotePilot)
+ersetze("res/rustdesk.desktop", "Name=RustDesk", f"Name={ANZEIGE}", optional=True)
+ersetze("res/rustdesk.desktop", "GenericName=Remote Desktop", "GenericName=Fernwartung", optional=True)
+ersetze("res/rustdesk.desktop", "Comment=Remote Desktop", "Comment=Fernwartung mit KI-Pilot", optional=True)
+ersetze("res/rustdesk.desktop", "rdp;remote-desktop;vnc;", "remote-desktop;fernwartung;", optional=True)
+ersetze("res/rustdesk.desktop", "teamviewer;", "", optional=True)
+ersetze("res/rustdesk.desktop", "Name=Open a New Window", "Name=Neues Fenster", optional=True)
+import json
+fp = APP / "flatpak/rustdesk.json"
+man = json.loads(fp.read_text(encoding="utf-8"))
+man["id"] = "de.trendtreiber.RemotePilot"
+fp.write_text(json.dumps(man, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+(APP / "flatpak/com.rustdesk.RustDesk.metainfo.xml").write_text(f"""<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>de.trendtreiber.RemotePilot</id>
+  <developer id="de.trendtreiber"><name>{FIRMA}</name></developer>
+  <launchable type="desktop-id">de.trendtreiber.RemotePilot.desktop</launchable>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>AGPL-3.0-only</project_license>
+  <name>{ANZEIGE}</name>
+  <summary>Fernwartung mit KI-Pilot</summary>
+  <description>
+    <p>{ANZEIGE} ist eine Fernwartung mit eingebautem KI-Piloten: Die KI analysiert, schl\u00e4gt \u00c4nderungen vor, und der Administrator best\u00e4tigt jeden Schritt selbst.</p>
+    <p>Basiert auf RustDesk (AGPL-3.0).</p>
+  </description>
+  <url type="homepage">{APP_URL}</url>
+  <url type="help">{HILFE_URL}</url>
+  <categories><category>Network</category><category>RemoteAccess</category></categories>
+  <content_rating type="oars-1.1"/>
+</component>
+""", encoding="utf-8")
+
 # 9) Symbole und Logos
 kopiere("icon-1024.png", "res/icon.png")
 kopiere("icon-mac-1024.png", "res/mac-icon.png")

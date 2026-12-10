@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Erzeugt .github/workflows/remotepilot-build.yml aus RustDesks flutter-build.yml.
 
-Übernommen werden nur die Jobs für Windows x64 und macOS (+ Bridge, TopMostWindow).
+Übernommen werden die Jobs für Windows x64, macOS und Linux-Flatpak (+ Bridge, TopMostWindow).
 Dateinamen und Bündelnamen werden auf Remote Pilot umgestellt, und nach jedem
 Checkout laufen unsere Anpassungs-Skripte (wichtig für das Submodul hbb_common).
 Aufruf:  python3 remotepilot/werkzeug/workflow_bauen.py   (nach jedem RustDesk-Update)
@@ -23,7 +23,8 @@ for t in teile:
     if m:
         jobs[m.group(1)] = t
 
-BEHALTEN = ["generate-bridge", "build-RustDeskTempTopMostWindow", "build-for-windows-flutter", "build-for-macOS"]
+BEHALTEN = ["generate-bridge", "build-RustDeskTempTopMostWindow", "build-for-windows-flutter", "build-for-macOS",
+            "build-rustdesk-linux", "build-flatpak"]
 fehlend = [j for j in BEHALTEN if j not in jobs]
 if fehlend:
     raise SystemExit(f"Jobs fehlen in flutter-build.yml: {fehlend}")
@@ -34,7 +35,32 @@ ANWENDEN = """
         run: sh remotepilot/werkzeug/anwenden.sh
 """
 
+FLATPAK_ID = "de.trendtreiber.RemotePilot"
+
+def linux_anpassen(name, t):
+    """Linux: intern bleibt das deb 'rustdesk-*' (build.py benennt es nach Cargo.toml),
+    veröffentlicht wird nur das Flatpak als remotepilot-*.flatpak."""
+    t = re.sub(r"(\n      - name: Checkout source code\n(?:        .*\n)+?          submodules: recursive\n)",
+               lambda m: m.group(1) + ANWENDEN.lstrip("\n"), t)
+    if name == "build-rustdesk-linux":
+        # deb/rpm- und Arch-Pakete nicht veröffentlichen, nur als Zwischenstufe fürs Flatpak behalten
+        t, n1 = re.subn(r"\n      - name: Publish debian/rpm package\n(?:        .*\n|\n)+?(?=\n      #|\n      - )", "\n", t, count=1)
+        t, n2 = re.subn(r"\n      # only x86_64 for arch since(?:.|\n)*?\Z", "\n", t, count=1)
+        if not (n1 and n2):
+            raise SystemExit("Linux-Job: Paket-Schritte nicht gefunden")
+    if name == "build-flatpak":
+        t = t.replace("      - build-rustdesk-linux-sciter\n", "")
+        t, n = re.subn(r"\n          - \{\n              target: x86_64-unknown-linux-gnu,\n(?:              .*\n)*?              suffix: \"-sciter\",\n            \}", "", t, count=1)
+        if not n or "sciter" in t:
+            raise SystemExit("Flatpak-Job: Sciter-Eintrag nicht entfernt")
+        t = t.replace("com.rustdesk.RustDesk", FLATPAK_ID)
+        t = t.replace("flatpak build-bundle ./repo rustdesk-", "flatpak build-bundle ./repo remotepilot-")
+        t = t.replace("flatpak/rustdesk-${{ env.VERSION }}", "flatpak/remotepilot-${{ env.VERSION }}")
+    return t
+
 def anpassen(name, t):
+    if name in ("build-rustdesk-linux", "build-flatpak"):
+        return linux_anpassen(name, t)
     # Windows nur x64 (arm64-Eintrag der Matrix entfernen)
     if name == "build-for-windows-flutter":
         t = re.sub(r"\n          - \{\n              target: aarch64-pc-windows-msvc,(?:.|\n)*?\n            \}", "", t, count=1)
@@ -57,6 +83,12 @@ kopf = kopf.replace("name: Build the flutter version of the RustDesk", "name: Re
 kopf = re.sub(r"(?s)\non:\n.*?\n(?=\S)", """
 on:
   workflow_dispatch:
+    inputs:
+      plattform:
+        description: "Welche Plattform bauen?"
+        type: choice
+        default: alle
+        options: [alle, windows, mac, linux]
   push:
     tags:
       - 'rp-*'
@@ -66,8 +98,15 @@ kopf = kopf.replace('UPLOAD_ARTIFACT: "${{ inputs.upload-artifact }}"', 'UPLOAD_
 kopf = kopf.replace('PUBLISH_UPDATE_METADATA: "${{ inputs.publish-update-metadata }}"', 'PUBLISH_UPDATE_METADATA: "false"')
 aus.append(kopf)
 aus.append("\n\npermissions:\n  contents: write\n\njobs:\n")
+PLATTFORM = {"build-RustDeskTempTopMostWindow": "windows", "build-for-windows-flutter": "windows",
+             "build-for-macOS": "mac", "build-rustdesk-linux": "linux", "build-flatpak": "linux"}
 for j in BEHALTEN:
-    aus.append(anpassen(j, jobs[j]))
+    t = anpassen(j, jobs[j])
+    if j in PLATTFORM:
+        bed = f"${{{{ github.event.inputs.plattform == '' || github.event.inputs.plattform == 'alle' || github.event.inputs.plattform == '{PLATTFORM[j]}' }}}}"
+        t = re.sub(r"(?m)^    if: .*\n", "", t)
+        t = re.sub(r"^(  [A-Za-z0-9_-]+:\n)", lambda m: m.group(1) + f"    if: {bed}\n", t, count=1)
+    aus.append(t)
 text = "".join(aus)
 # Eingaben der aufrufbaren Vorlage gibt es hier nicht mehr
 text = text.replace("${{ inputs.upload-artifact }}", "true").replace("${{ !inputs.upload-artifact }}", "false")
