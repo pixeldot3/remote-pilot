@@ -43,6 +43,13 @@ def anpassen(name, t):
                lambda m: m.group(1) + ANWENDEN.lstrip("\n"), t)
     t = t.replace("rustdesk-${{ env.VERSION }}", "remotepilot-${{ env.VERSION }}")
     t = t.replace("RustDesk.app", "RemotePilot.app")
+    # Dateimuster der Veröffentlichung / Umbenennung (Release-Dateien heißen remotepilot-*)
+    for a, n in [("SignOutput/rustdesk-*.msi", "SignOutput/remotepilot-*.msi"),
+                 ("SignOutput/rustdesk-*.exe", "SignOutput/remotepilot-*.exe"),
+                 ('rustdesk-${VERSION}', 'remotepilot-${VERSION}'),
+                 ("rustdesk*-${{ matrix.job.arch }}.dmg", "remotepilot*-${{ matrix.job.arch }}.dmg"),
+                 ("Contents/MacOS/RustDesk ", "Contents/MacOS/RemotePilot ")]:
+        t = t.replace(a, n)
     return t
 
 aus = ["# AUTOMATISCH ERZEUGT von remotepilot/werkzeug/workflow_bauen.py – nicht von Hand ändern.\n"]

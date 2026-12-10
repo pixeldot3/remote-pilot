@@ -113,6 +113,7 @@ ersetze(x, "PRODUCT_COPYRIGHT = Copyright © 2026 Purslane Tech Pte. Ltd. All ri
 ersetze("build.py", "RustDesk.app", f"{APP_NAME}.app", alle=True)
 ersetze("build.py", '--volname \\"RustDesk Installer\\"', f'--volname \\"{ANZEIGE} Installer\\"')
 ersetze("build.py", " rustdesk.dmg ", " remotepilot.dmg ")
+ersetze("build.py", 'os.rename("rustdesk.dmg", f"../rustdesk-{version}.dmg")', 'os.rename("remotepilot.dmg", f"../remotepilot-{version}.dmg")')
 
 # 8) Windows-Dateiinfos
 rc = "flutter/windows/runner/Runner.rc"
