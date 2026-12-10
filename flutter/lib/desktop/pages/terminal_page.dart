@@ -7,6 +7,8 @@ import 'package:flutter_hbb/models/model.dart';
 import 'package:flutter_hbb/models/terminal_model.dart';
 import 'package:flutter_hbb/models/terminal_mouse_handler.dart';
 import 'terminal_connection_manager.dart';
+import 'package:flutter_hbb/pilot/pilot_agent.dart';
+import 'package:flutter_hbb/pilot/pilot_panel.dart';
 
 class TerminalPage extends StatefulWidget {
   TerminalPage({
@@ -55,6 +57,8 @@ class _TerminalPageState extends State<TerminalPage>
 
   late FFI _ffi;
   late TerminalModel _terminalModel;
+  late PilotAgent _pilot;
+  bool _pilotOffen = false;
   double? _cellHeight;
   final FocusNode _terminalFocusNode = FocusNode(canRequestFocus: false);
   StreamSubscription<DesktopTabState>? _tabStateSubscription;
@@ -78,6 +82,7 @@ class _TerminalPageState extends State<TerminalPage>
 
     // Create terminal model with specific terminal ID
     _terminalModel = TerminalModel(_ffi, widget.terminalId);
+    _pilot = PilotAgent(_terminalModel);
     _terminalModel.onClipboardWriteBlocked = widget.onClipboardWriteBlocked;
     _terminalModel.onClipboardWriteSucceeded = widget.onClipboardWriteSucceeded;
     debugPrint(
@@ -139,6 +144,7 @@ class _TerminalPageState extends State<TerminalPage>
     _tabStateSubscription?.cancel();
     // Unregister terminal model from FFI
     _ffi.unregisterTerminalModel(widget.terminalId);
+    _pilot.dispose();
     _terminalModel.dispose();
     _terminalFocusNode.dispose();
     // Release connection reference instead of closing directly
@@ -203,7 +209,10 @@ class _TerminalPageState extends State<TerminalPage>
     super.build(context);
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      body: LayoutBuilder(
+      body: Stack(children: [
+        Positioned.fill(
+          right: _pilotOffen ? 412 : 0,
+          child: LayoutBuilder(
         builder: (context, constraints) {
           final heightPx = constraints.maxHeight;
           return TerminalMouseInteraction(
@@ -231,9 +240,56 @@ class _TerminalPageState extends State<TerminalPage>
           );
         },
       ),
+        ),
+        if (_pilotOffen)
+          Positioned(
+            top: 10,
+            right: 10,
+            bottom: 10,
+            width: 392,
+            child: PilotPanel(agent: _pilot, onClose: () => setState(() => _pilotOffen = false)),
+          )
+        else
+          Positioned(
+            top: 12,
+            right: 16,
+            child: _PilotKnopf(onTap: () => setState(() => _pilotOffen = true)),
+          ),
+      ]),
     );
   }
 
   @override
   bool get wantKeepAlive => true;
+}
+
+
+/// Remote Pilot: schwebender Glas-Knopf, öffnet die Pilot-Seitenleiste.
+class _PilotKnopf extends StatelessWidget {
+  final VoidCallback onTap;
+  const _PilotKnopf({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(24),
+        onTap: onTap,
+        child: Ink(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(colors: [Color(0xFF2FC1FF), Color(0xFF1A8CF0)]),
+            borderRadius: BorderRadius.circular(24),
+            boxShadow: [BoxShadow(color: const Color(0xFF2FC1FF).withOpacity(0.35), blurRadius: 18, offset: const Offset(0, 6))],
+          ),
+          child: const Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(Icons.auto_awesome, size: 17, color: Colors.white),
+            SizedBox(width: 8),
+            Text('Pilot', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+          ]),
+        ),
+      ),
+    );
+  }
 }

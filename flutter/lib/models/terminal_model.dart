@@ -55,6 +55,12 @@ class TerminalModel with ChangeNotifier {
 
   bool _disposed = false;
 
+  /// Remote Pilot: Mitleser der Terminal-Ausgabe (KI-Agent).
+  final List<void Function(String)> outputTaps = [];
+
+  /// Remote Pilot: Eingabe des Agenten senden (ohne Tastatur-Semantik).
+  Future<void> agentSend(String data) => _sendInputPayload(data);
+
   /// Callback to check whether Ctrl modifier lock is currently active.
   /// When active, keyboard input is mapped to control codes (e.g. 'b' → \x02).
   bool Function()? isCtrlLocked;
@@ -511,6 +517,11 @@ class TerminalModel with ChangeNotifier {
         }
 
         _writeToTerminal(text, suppressTerminalOutput: suppressTerminalOutput);
+        if (!suppressTerminalOutput) {
+          for (final tap in List.of(outputTaps)) {
+            tap(text);
+          }
+        }
       } catch (e) {
         debugPrint('[TerminalModel] Failed to process terminal data: $e');
       }
