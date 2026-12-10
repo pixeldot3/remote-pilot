@@ -370,8 +370,8 @@ bool istNurLesend(String befehl, bool windows) {
   // Keine Umleitungen, Unterbefehle, Verkettungen oder Zeilenumbrüche.
   if (RegExp(r'[>`;&\n\r]|\$\(').hasMatch(b)) return false;
   final verboten = RegExp(
-      r'(?i)\b(set|remove|new|stop|start|restart|clear|disable|enable|install|uninstall|update|add|rename|move|copy|invoke|register|unregister|reset|suspend|resume|format|mount|dismount|import|export|grant|revoke|lock|unlock)-|'
-      r'\b(iex|del|erase|rd|rmdir|rm|mv|cp|kill|taskkill|shutdown|reboot|format|diskpart|bcdedit|cipher|takeown|icacls|sudo|chmod|chown|launchctl|killall|dd|mkfs|curl|wget|reg\s+(add|delete|import)|netsh\s+\S+\s+(set|add|delete)|sc\s+(config|delete|stop|start)|gpupdate|defaults\s+(write|delete)|networksetup\s+-set|pmset|scutil\s+--set|-force)\b');
+      r'(?i)\b(set|remove|new|stop|start|restart|clear|disable|enable|install|uninstall|update|add|rename|move|copy|invoke|register|unregister|reset|suspend|resume|mount|dismount|import|export|grant|revoke|lock|unlock|format-volume|repair)-|'
+      r'\b(iex|del|erase|rd|rmdir|rm|mv|cp|kill|taskkill|shutdown|reboot|format(?!-)|diskpart|bcdedit|cipher|takeown|icacls|sudo|chmod|chown|launchctl|killall|dd|mkfs|curl|wget|reg\s+(add|delete|import)|netsh\s+\S+\s+(set|add|delete)|sc\s+(config|delete|stop|start)|gpupdate|defaults\s+(write|delete)|networksetup\s+-set|pmset|scutil\s+--set)\b|(^|\s)-(force|repair|w)\b');
   if (verboten.hasMatch(b)) return false;
 
   final teile = b.split('|').map((s) => s.trim()).toList();
@@ -382,7 +382,7 @@ bool istNurLesend(String befehl, bool windows) {
     if (!formatierer.hasMatch(t)) return false;
   }
   if (windows) {
-    if (RegExp(r'^(get|test|resolve|measure|select|show|find|compare|search)-[a-z]+$').hasMatch(erster)) return true;
+    if (RegExp(r'^(get|test|resolve|measure|select|find|compare|search)-[a-z]+$').hasMatch(erster)) return true;
     const ok = {
       'ipconfig', 'whoami', 'hostname', 'systeminfo', 'gpresult', 'netstat', 'nslookup', 'ping', 'tracert', 'pathping',
       'route', 'arp', 'getmac', 'dsregcmd', 'tasklist', 'driverquery', 'ver', 'echo', 'type', 'dir', 'tree',
@@ -393,6 +393,12 @@ bool istNurLesend(String befehl, bool windows) {
     final rest = b.toLowerCase();
     // Nur die lesenden Unterbefehle dieser Werkzeuge
     if (erster == 'reg' && !RegExp(r'^reg\s+query\b').hasMatch(rest)) return false;
+    if (erster == 'ipconfig' && !RegExp(r'^ipconfig(\s+/(all|displaydns))?\s*$').hasMatch(rest)) return false;
+    if (erster == 'ping' && RegExp(r'\s[-/]t\b').hasMatch(rest)) return false;
+    if (erster == 'route' && !RegExp(r'^route\s+print\b').hasMatch(rest)) return false;
+    if (erster == 'arp' && !RegExp(r'^arp\s+-a\b').hasMatch(rest)) return false;
+    if (erster == 'klist' && !RegExp(r'^klist(\s+(tickets|tgt|sessions))?\s*$').hasMatch(rest)) return false;
+    if (erster == 'nltest' && !RegExp(r'^nltest\s+/(dsgetdc|domain_trusts|sc_query|dclist|dsgetsite)').hasMatch(rest)) return false;
     if (erster == 'sc' && !RegExp(r'^sc\s+(query|qc|queryex|qdescription)\b').hasMatch(rest)) return false;
     if (erster == 'netsh' && !RegExp(r'\b(show|dump)\b').hasMatch(rest)) return false;
     if (erster == 'net' && !RegExp(r'^net\s+(user|localgroup|group|share|use|view|accounts|config|session|statistics)\s*(\S+)?\s*$').hasMatch(rest)) return false;
@@ -416,6 +422,14 @@ bool istNurLesend(String befehl, bool windows) {
     };
     if (!ok.contains(erster)) return false;
     final rest = b.toLowerCase();
+    if (erster == 'route' && !RegExp(r'^route\s+(-n\s+)?get\b').hasMatch(rest)) return false;
+    if (erster == 'arp' && !RegExp(r'^arp\s+-a').hasMatch(rest)) return false;
+    if (erster == 'ip' && RegExp(r'\b(set|add|del|delete|flush|change|replace)\b').hasMatch(rest)) return false;
+    if (['mount', 'date', 'env', 'printenv', 'hostname'].contains(erster) && rest.trim() != erster && erster != 'printenv') return false;
+    if (erster == 'pkgutil' && !RegExp(r'^pkgutil\s+--(pkgs|pkg-info|files|lsbom)').hasMatch(rest)) return false;
+    if (erster == 'csrutil' && !RegExp(r'^csrutil\s+status').hasMatch(rest)) return false;
+    if (erster == 'spctl' && !RegExp(r'^spctl\s+(--status|-a\b|--assess)').hasMatch(rest)) return false;
+    if (erster == 'journalctl' && RegExp(r'--(vacuum|rotate|flush|sync|relinquish)').hasMatch(rest)) return false;
     if (erster == 'defaults' && !RegExp(r'^defaults\s+(read|domains|find)\b').hasMatch(rest)) return false;
     if (erster == 'networksetup' && !RegExp(r'^networksetup\s+-(get|list)').hasMatch(rest)) return false;
     if (erster == 'scutil' && !RegExp(r'^scutil\s+(--dns|--proxy|--nwi|--get)').hasMatch(rest)) return false;
