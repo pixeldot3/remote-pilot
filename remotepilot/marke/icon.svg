@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#111418"/>
+      <stop offset="1" stop-color="#1f242c"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- Bildschirm: Rahmen cyan wie Campilot -->
+  <rect x="72" y="104" width="368" height="248" rx="28" fill="#2fc1ff"/>
+  <rect x="92" y="124" width="328" height="208" rx="14" fill="#111418"/>
+  <!-- Mauszeiger = Fernsteuerung -->
+  <path d="M196 158 L196 290 L228 260 L251 312 L276 301 L253 250 L298 248 Z" fill="#ffffff" stroke="#111418" stroke-width="6" stroke-linejoin="round"/>
+  <!-- Funke = KI-Pilot -->
+  <path d="M346 168 Q352 200 384 206 Q352 212 346 244 Q340 212 308 206 Q340 200 346 168 Z" fill="#2fc1ff"/>
+  <path d="M372 258 Q375 272 389 275 Q375 278 372 292 Q369 278 355 275 Q369 272 372 258 Z" fill="#ffffff" opacity=".75"/>
+  <!-- Standfuß -->
+  <rect x="234" y="352" width="44" height="34" fill="#c3ccd6"/>
+  <rect x="160" y="384" width="192" height="26" rx="13" fill="#ffffff"/>
+</svg>

@@ -1,0 +1,5 @@
+# RustDesk ignoriert Bilder global – unsere Markendateien gehören ins Repo
+!*.png
+!*.svg
+!*.icns
+!*.ico
