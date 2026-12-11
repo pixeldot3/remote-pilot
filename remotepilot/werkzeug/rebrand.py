@@ -102,6 +102,12 @@ ersetze("flutter/lib/desktop/pages/desktop_setting_page.dart",
         "decoration: const BoxDecoration(color: Color(0xFF2c8cff)),",
         "decoration: BoxDecoration(color: const Color(0xFF111418), borderRadius: BorderRadius.circular(16)),")
 
+# 6b) RustDesk-Werbespruch auf der Über-Seite durch eigenen ersetzen
+ersetze("src/lang/de.rs", '("Slogan_tip", "Mit Herzblut programmiert - in einer Welt, die im Chaos versinkt!"),',
+        '("Slogan_tip", "Fernwartung mit KI-Pilot – Sie behalten die Kontrolle."),')
+ersetze("src/lang/en.rs", '("Slogan_tip", "Made with heart in this chaotic world!"),',
+        '("Slogan_tip", "Remote support with an AI pilot – you stay in control."),')
+
 # 7) macOS-Bündel
 x = "flutter/macos/Runner/Configs/AppInfo.xcconfig"
 ersetze(x, "PRODUCT_NAME = RustDesk", f"PRODUCT_NAME = {APP_NAME}")
