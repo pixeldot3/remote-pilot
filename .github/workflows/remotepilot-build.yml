@@ -162,6 +162,13 @@ jobs:
         with:
           version: ${{ env.LLVM_VERSION }}
 
+      # Das Windows-Abbild bringt kein unzip mehr mit; subosito/flutter-action braucht es.
+      - name: Ensure unzip
+        shell: pwsh
+        run: |
+          if (-not (Get-Command unzip -ErrorAction SilentlyContinue)) { choco install unzip -y --no-progress }
+          Get-Command unzip
+
       - name: Install flutter
         id: flutter
         # arm64 builds with FLUTTER_WINDOWS_ARM_VERSION (>=3.44); x64 stays on FLUTTER_VERSION.

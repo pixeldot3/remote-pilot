@@ -207,6 +207,29 @@ ersetze(rp, "import '../widgets/remote_toolbar.dart';\n", "import '../widgets/re
 ersetze(rp, "  void initState() {\n    super.initState();\n",
         "  void initState() {\n    super.initState();\n    rpEinfuehrungZeigen(context);\n")
 
+# Pilot-Leiste links in der Fernsitzung (nur beim Techniker)
+ersetze(rp, "import '../../pilot/rp_oberflaeche.dart';\n",
+        "import '../../pilot/rp_oberflaeche.dart';\nimport '../../pilot/pilot_desktop.dart';\n")
+ersetze(rp, "    return Scaffold(\n      backgroundColor: Theme.of(context).colorScheme.background,\n      body: Obx(() {\n",
+        "    return Scaffold(\n      backgroundColor: Theme.of(context).colorScheme.background,\n"
+        "      body: PilotSitzungsRahmen(ffi: _ffi, child: Obx(() {\n")
+ersetze(rp, "          return bodyWidget();\n        }\n      }),\n    );\n  }\n",
+        "          return bodyWidget();\n        }\n      })),\n    );\n  }\n")
+
+md = "flutter/lib/models/model.dart"
+# Fernansicht rückt um die Leistenbreite nach rechts – Bildgröße und Mausumrechnung nutzen leftToEdge.
+ersetze(md, "  static double get leftToEdge =>\n      isDesktop ? windowBorderWidth + kDragToResizeAreaPadding.left : 0;\n",
+        "  /// Remote Pilot: Breite der Pilot-Leiste links (0 = geschlossen).\n"
+        "  static double pilotBreite = 0;\n"
+        "  static double get leftToEdge =>\n"
+        "      (isDesktop ? windowBorderWidth + kDragToResizeAreaPadding.left : 0) + pilotBreite;\n")
+# Bildschirmfotos, die Pilot angefordert hat, nicht als Speichern-Dialog zeigen
+ersetze(md, "import 'package:flutter_hbb/utils/scale.dart';\n",
+        "import 'package:flutter_hbb/utils/scale.dart';\nimport 'package:flutter_hbb/pilot/pilot_bildschirm.dart';\n")
+ersetze(md, "  _handleScreenshot(\n      Map<String, dynamic> evt, SessionID sessionId, String peerId) {\n",
+        "  _handleScreenshot(\n      Map<String, dynamic> evt, SessionID sessionId, String peerId) {\n"
+        "    if (PilotBildschirm.uebernehmeScreenshot(sessionId, evt)) return;\n")
+
 if fehler:
     print("ACHTUNG:\n" + "\n".join("  " + f for f in fehler))
     sys.exit(1)
