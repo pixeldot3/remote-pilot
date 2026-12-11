@@ -73,7 +73,7 @@ mod imp {
             .map(|s| s.success())
             .unwrap_or(false);
         if !ok {
-            log::error!("Pilot: FIFO konnte nicht angelegt werden");
+            hbb_common::log::error!("Pilot: FIFO konnte nicht angelegt werden");
             return false;
         }
         let skript = format!(
@@ -115,7 +115,7 @@ mod imp {
                 std::thread::sleep(std::time::Duration::from_millis(100));
             }
         });
-        log::info!("Pilot: Admin-Rechte für diese Sitzung freigegeben");
+        hbb_common::log::info!("Pilot: Admin-Rechte für diese Sitzung freigegeben");
         true
     }
 
@@ -125,7 +125,7 @@ mod imp {
         let _ = std::fs::remove_file(fifo());
         let _ = std::fs::remove_file(askpass());
         if war {
-            log::info!("Pilot: Admin-Freigabe zurückgezogen");
+            hbb_common::log::info!("Pilot: Admin-Freigabe zurückgezogen");
         }
     }
 

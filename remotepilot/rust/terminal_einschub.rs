@@ -20,5 +20,5 @@
             a.push("-c".into());
             a.push(r#"cd "$HOME"; s=$(getent passwd "$(id -un)" | cut -d: -f7); exec "${s:-/bin/bash}" -l"#.into());
             cmd.args(a);
-            log::debug!("Flatpak: Shell per flatpak-spawn --host");
+            hbb_common::log::debug!("Flatpak: Shell per flatpak-spawn --host");
         }

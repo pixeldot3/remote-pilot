@@ -230,6 +230,43 @@ ersetze(md, "  _handleScreenshot(\n      Map<String, dynamic> evt, SessionID ses
         "  _handleScreenshot(\n      Map<String, dynamic> evt, SessionID sessionId, String peerId) {\n"
         "    if (PilotBildschirm.uebernehmeScreenshot(sessionId, evt)) return;\n")
 
+# Sitzungsleiste: dunkles Glas, beschriftete Knöpfe, Pilot-Knopf
+tb = "flutter/lib/desktop/widgets/remote_toolbar.dart"
+ersetze(tb, "import 'package:flutter_hbb/common/widgets/custom_scale_base.dart';\n",
+        "import 'package:flutter_hbb/common/widgets/custom_scale_base.dart';\n"
+        "import 'package:flutter_hbb/pilot/rp_leiste.dart';\nimport 'package:flutter_hbb/pilot/pilot_desktop.dart';\n")
+ersetze(tb, "    toolbarItems.add(_PinMenu(state: widget.state));\n",
+        "    toolbarItems.add(_IconMenuButton(\n"
+        "        icon: const Icon(Icons.auto_awesome, color: Colors.white),\n"
+        "        tooltip: 'Pilot',\n"
+        "        color: _ToolbarTheme.blueColor,\n"
+        "        hoverColor: _ToolbarTheme.hoverBlueColor,\n"
+        "        onPressed: () => PilotSitzungsRahmen.offen.value = !PilotSitzungsRahmen.offen.value));\n"
+        "    toolbarItems.add(_PinMenu(state: widget.state));\n")
+ersetze(tb, "      width: widget.width ?? _ToolbarTheme.buttonSize,\n      height: _ToolbarTheme.buttonSize,\n",
+        "      width: rpKnopfBreite(widget.tooltip, widget.width),\n      height: rpKnopfHoehe(widget.tooltip),\n")
+ersetze(tb, "        width: widget.width ?? _ToolbarTheme.buttonSize,\n        height: _ToolbarTheme.buttonSize,\n",
+        "        width: rpKnopfBreite(widget.tooltip, widget.width),\n        height: rpKnopfHoehe(widget.tooltip),\n")
+ersetze(tb, "                child: Ink(\n                    decoration: BoxDecoration(\n",
+        "                child: rpLeistenKachel(tooltip: widget.tooltip, hover: hover, farbe: widget.color, original: Ink(\n"
+        "                    decoration: BoxDecoration(\n")
+ersetze(tb, "                    child: icon)),\n          )),\n",
+        "                    child: icon))),\n          )),\n")
+ersetze(tb, "                    child: Ink(\n                        decoration: BoxDecoration(\n",
+        "                    child: rpLeistenKachel(tooltip: widget.tooltip, hover: hover, farbe: widget.color, original: Ink(\n"
+        "                        decoration: BoxDecoration(\n")
+ersetze(tb, "                        child: icon))),\n",
+        "                        child: icon)))),\n")
+ersetze(tb, "final toolbarBorderRadius = BorderRadius.all(Radius.circular(4.0));",
+        "final toolbarBorderRadius = BorderRadius.all(Radius.circular(16.0));")
+ersetze(tb, "      color: Theme.of(context)\n          .menuBarTheme\n          .style\n          ?.backgroundColor\n"
+        "          ?.resolve(MaterialState.values.toSet()),\n      child: SingleChildScrollView(",
+        "      color: kRpLeistenFarbe,\n      child: SingleChildScrollView(")
+ersetze(tb, "              backgroundColor:\n                  Theme.of(context).menuBarTheme.style?.backgroundColor)),",
+        "              backgroundColor: const MaterialStatePropertyAll(Colors.transparent))),")
+ersetze(tb, "        border: Border.all(\n          color: borderColor(context),\n          width: 1,\n        ),\n",
+        "        border: Border.all(\n          color: Colors.white.withOpacity(0.08),\n          width: 1,\n        ),\n")
+
 if fehler:
     print("ACHTUNG:\n" + "\n".join("  " + f for f in fehler))
     sys.exit(1)
