@@ -76,6 +76,13 @@ def anpassen(name, t):
                  ("rustdesk*-${{ matrix.job.arch }}.dmg", "remotepilot*-${{ matrix.job.arch }}.dmg"),
                  ("Contents/MacOS/RustDesk ", "Contents/MacOS/RemotePilot ")]:
         t = t.replace(a, n)
+    if name == "build-for-macOS":
+        # Ohne Apple-Zertifikat: App einheitlich ad hoc signieren, sonst lehnt macOS das
+        # von Google signierte FlutterMacOS.framework ab (unterschiedliche Team-IDs).
+        a = "      - name: create unsigned dmg\n        if: env.UPLOAD_ARTIFACT == 'true'\n        run: |\n"
+        if a not in t:
+            raise SystemExit("Mac-Job: Schritt 'create unsigned dmg' nicht gefunden")
+        t = t.replace(a, a + "          codesign --force --deep -s - ./flutter/build/macos/Build/Products/Release/RemotePilot.app\n")
     return t
 
 aus = ["# AUTOMATISCH ERZEUGT von remotepilot/werkzeug/workflow_bauen.py – nicht von Hand ändern.\n"]

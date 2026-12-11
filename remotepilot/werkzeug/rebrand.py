@@ -109,6 +109,10 @@ ersetze(x, "PRODUCT_BUNDLE_IDENTIFIER = com.carriez.flutterHbb", f"PRODUCT_BUNDL
 ersetze(x, "PRODUCT_COPYRIGHT = Copyright © 2026 Purslane Tech Pte. Ltd. All rights reserved.",
         f"PRODUCT_COPYRIGHT = Copyright © 2026 {FIRMA}. Basiert auf RustDesk (AGPL-3.0).")
 
+ersetze("flutter/macos/Runner.xcodeproj/project.pbxproj", "PRODUCT_BUNDLE_IDENTIFIER = com.carriez.rustdesk;",
+        f"PRODUCT_BUNDLE_IDENTIFIER = {BUNDLE_ID};", alle=True)
+ersetze("flutter/macos/Runner/Info.plist", "<string>com.carriez.rustdesk</string>", f"<string>{BUNDLE_ID}</string>")
+
 # 7b) Mac-Bauskript: Bündel heißt jetzt RemotePilot.app
 ersetze("build.py", "RustDesk.app", f"{APP_NAME}.app", alle=True)
 ersetze("build.py", '--volname \\"RustDesk Installer\\"', f'--volname \\"{ANZEIGE} Installer\\"')
