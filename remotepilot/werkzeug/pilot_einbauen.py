@@ -143,25 +143,50 @@ class _PilotKnopf extends StatelessWidget {
 '''
     p.write_text(t, encoding="utf-8")
 
-# Linux-Flatpak: Fern-Terminal auf dem echten System starten, nicht im Sandkasten.
-# flatpak-spawn --host braucht --talk-name=org.freedesktop.Flatpak (steht im Manifest).
-ersetze("src/server/terminal_service.rs",
-        "        #[allow(unused_mut)]\n        let mut cmd = CommandBuilder::new(&shell);\n",
-        "        #[allow(unused_mut)]\n        let mut cmd = CommandBuilder::new(&shell);\n"
-        "        // Remote Pilot: im Flatpak die Login-Shell des Nutzers auf dem Host starten.\n"
-        "        #[cfg(target_os = \"linux\")]\n"
-        "        if std::path::Path::new(\"/.flatpak-info\").exists() {\n"
-        "            cmd = CommandBuilder::new(\"flatpak-spawn\");\n"
-        "            cmd.args([\n"
-        "                \"--host\",\n"
-        "                \"--watch-bus\",\n"
-        "                \"--env=TERM=xterm-256color\",\n"
-        "                \"/bin/sh\",\n"
-        "                \"-c\",\n"
-        "                \"cd \\\"$HOME\\\"; s=$(getent passwd \\\"$(id -un)\\\" | cut -d: -f7); exec \\\"${s:-/bin/bash}\\\" -l\",\n"
-        "            ]);\n"
-        "            log::debug!(\"Flatpak: Shell per flatpak-spawn --host\");\n"
-        "        }\n")
+# ---- Rust: Admin-Freigabe (askpass) + Flatpak-Terminal auf dem Host -------------
+RS = WURZEL / "rust"
+shutil.copyfile(RS / "pilot_sudo.rs", APP / "src/pilot_sudo.rs")
+ersetze("src/lib.rs", "mod ui_cm_interface;\n", "mod ui_cm_interface;\nmod pilot_sudo;\n")
+
+ts = "src/server/terminal_service.rs"
+t_ts = (APP / ts).read_text(encoding="utf-8")
+if "crate::pilot_sudo::umgebung()" not in t_ts:
+    anker = "        let mut cmd = CommandBuilder::new(&shell);\n"
+    if anker not in t_ts:
+        fehler.append(f"{ts}: Stelle nicht gefunden → {anker.strip()!r}")
+    else:
+        einschub = (RS / "terminal_einschub.rs").read_text(encoding="utf-8")
+        (APP / ts).write_text(t_ts.replace(anker, anker + einschub, 1), encoding="utf-8")
+
+ff = "src/flutter_ffi.rs"
+t_ff = (APP / ff).read_text(encoding="utf-8")
+if "fn cm_pilot_sudo_set" not in t_ff:
+    anker = "pub fn cm_close_voice_call(id: i32) {\n    crate::ui_cm_interface::close_voice_call(id);\n}\n"
+    if anker not in t_ff:
+        fehler.append(f"{ff}: Stelle nicht gefunden → cm_close_voice_call")
+    else:
+        einschub = (RS / "ffi_einschub.rs").read_text(encoding="utf-8")
+        (APP / ff).write_text(t_ff.replace(anker, anker + einschub, 1), encoding="utf-8")
+
+# ---- Kunden-Fenster: Box „Admin-Rechte freigeben“ (Linux/Mac) ---------------------
+sp = "flutter/lib/desktop/pages/server_page.dart"
+ersetze(sp, "import '../../common.dart';\n",
+        "import '../../common.dart';\nimport '../../pilot/pilot_freigabe.dart';\n")
+ersetze(sp,
+        "    final showAccept = model.approveMode != 'password';\n    return Column(\n      mainAxisAlignment: MainAxisAlignment.end,\n      children: [\n",
+        "    final showAccept = model.approveMode != 'password';\n    return Column(\n      mainAxisAlignment: MainAxisAlignment.end,\n      children: [\n"
+        "        if (!isWindows) const PilotAdminFreigabe(),\n")
+ersetze(sp,
+        "        client.type_() == ClientType.remote;\n    return Column(\n      mainAxisAlignment: MainAxisAlignment.end,\n      children: [\n",
+        "        client.type_() == ClientType.remote;\n    return Column(\n      mainAxisAlignment: MainAxisAlignment.end,\n      children: [\n"
+        "        if (!isWindows) const PilotAdminFreigabe(),\n")
+
+# Sitzungsende → Freigabe löschen
+sm = "flutter/lib/models/server_model.dart"
+ersetze(sm, "      if (desktopType == DesktopType.cm && _clients.isEmpty) {\n        hideCmWindow();",
+        "      // Remote Pilot: keine aktive Verbindung mehr → Admin-Freigabe löschen\n"
+        "      if (_clients.every((c) => c.disconnected)) bind.cmPilotSudoClear();\n"
+        "      if (desktopType == DesktopType.cm && _clients.isEmpty) {\n        hideCmWindow();")
 
 if fehler:
     print("ACHTUNG:\n" + "\n".join("  " + f for f in fehler))

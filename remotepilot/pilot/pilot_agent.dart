@@ -3,8 +3,10 @@
 // Ablauf:
 //  * Lesende Diagnose-Befehle (Allowlist) führt der Agent selbst im Fern-Terminal aus
 //    und liest die Ausgabe zwischen zwei Markierungen mit.
-//  * Alles andere wird zur Freigabe-Karte. Änderungen tippt der Agent nach Klick auf
-//    „Übernehmen“ ins Terminal – OHNE Enter. Den letzten Tastendruck macht der Admin.
+//  * Änderungen werden zur Freigabe-Karte. Ein Klick auf „Ausführen“ genügt: Pilot führt
+//    den Befehl selbst aus, liest die Ausgabe und prüft das Ergebnis.
+//  * Admin-Rechte: Gibt der Kunde bei sich sein Kennwort frei, beantwortet sein Rechner
+//    sudo-Abfragen selbst (askpass). Pilot und Admin sehen das Kennwort nie.
 //  * Der API-Schlüssel liegt nur auf dem Admin-Rechner (lokale Option), nie beim Kunden.
 
 import 'dart:async';
@@ -77,6 +79,8 @@ class PilotAgent with ChangeNotifier {
     term.outputTaps.remove(_tap);
     super.dispose();
   }
+
+  bool _sudoBereit = false;
 
   String get plattform => term.parent.ffiModel.pi.platform;
   bool get istWindows => plattform == kPeerPlatformWindows;
@@ -207,12 +211,18 @@ class PilotAgent with ChangeNotifier {
       ..status = VorschlagStatus.ausgefuehrt
       ..laeuft = true;
     notifyListeners();
-    final aus = await _ausfuehren(n.befehl);
+    final aus = await _ausfuehren(n.befehl,
+        frist: n.istAenderung ? const Duration(minutes: 15) : const Duration(seconds: 90));
     n
       ..ausgabe = aus
       ..laeuft = false;
     notifyListeners();
-    n._antwort!.complete({'ausgabe': _schwaerzen(aus)});
+    n._antwort!.complete(n.istAenderung
+        ? {
+            'ergebnis': 'Der Admin hat die Änderung freigegeben, sie wurde ausgeführt. Ausgabe:\n${_schwaerzen(aus)}\n'
+                'Prüfe das Ergebnis mit einem lesenden Befehl.'
+          }
+        : {'ausgabe': _schwaerzen(aus)});
   }
 
   /// Admin: Änderung ins Terminal tippen (ohne Enter).
@@ -246,7 +256,7 @@ class PilotAgent with ChangeNotifier {
   }
 
   // ------------------------------------------------- Ausführen + Mitlesen
-  Future<String> _ausfuehren(String befehl) async {
+  Future<String> _ausfuehren(String befehl, {Duration frist = const Duration(seconds: 90)}) async {
     final id = Random().nextInt(1 << 30).toRadixString(36);
     final start = 'RPS_$id', ende = 'RPE_$id';
     final String zeile;
@@ -256,10 +266,18 @@ class PilotAgent with ChangeNotifier {
     } else {
       zeile = "printf 'RP%s\\n' 'S_$id'; { $befehl ; } 2>&1 | head -c 60000; printf 'RP%s\\n' 'E_$id'\r";
     }
+    if (!istWindows && !_sudoBereit) {
+      // sudo nutzt die Admin-Freigabe des Kunden (askpass), falls vorhanden – sonst wie gewohnt.
+      // Das Kennwort selbst sieht hier niemand.
+      _sudoBereit = true;
+      await term.agentSend(
+          ' sudo() { if [ -p "\${RP_KENNWORT:-/nonexistent}" ]; then SUDO_ASKPASS="\$RP_ASKPASS" command sudo -A "\$@"; else command sudo "\$@"; fi; }\r');
+      await Future.delayed(const Duration(milliseconds: 300));
+    }
     final beginn = _mitschnitt.length;
     await term.agentSend(zeile);
-    final frist = DateTime.now().add(const Duration(seconds: 90));
-    while (DateTime.now().isBefore(frist) && !_abbrechen) {
+    final bis = DateTime.now().add(frist);
+    while (DateTime.now().isBefore(bis) && !_abbrechen) {
       await Future.delayed(const Duration(milliseconds: 250));
       final s = _mitschnitt.length >= beginn ? _mitschnitt.toString().substring(beginn) : _mitschnitt.toString();
       final t = _ohneAnsi(s);
@@ -271,9 +289,14 @@ class PilotAgent with ChangeNotifier {
           if (aus.length > 12000) aus = '${aus.substring(0, 12000)}\n… (gekürzt)';
           return aus.isEmpty ? '(keine Ausgabe)' : aus;
         }
+        // sudo fragt im Terminal nach dem Kennwort → Kunde hat keine Admin-Rechte freigegeben
+        if (!istWindows && RegExp(r'\[sudo\][^\n]*(:|：)\s*$|^Password:\s*$', multiLine: true).hasMatch(t.substring(a))) {
+          return '(sudo wartet auf ein Kennwort. Der Kunde hat keine Admin-Rechte freigegeben. '
+              'Der Admin kann das Kennwort im Terminal eingeben oder den Kunden bitten, es in Remote Pilot freizugeben.)';
+        }
       }
     }
-    return _abbrechen ? '(abgebrochen)' : '(Zeitüberschreitung nach 90 s – Befehl läuft evtl. noch)';
+    return _abbrechen ? '(abgebrochen)' : '(Zeitüberschreitung nach ${frist.inSeconds} s – Befehl läuft evtl. noch)';
   }
 
   static String _ohneAnsi(String s) => s
@@ -325,7 +348,8 @@ Arbeitsweise:
    Ein Befehl pro Aufruf, ohne Umleitungen in Dateien, ohne interaktive Programme, mit begrenzter Ausgabe (z. B. -MaxEvents 30, Select-Object -First 30).
 2. Erkläre dem Admin knapp auf Deutsch, was du gefunden hast und was die Ursache ist.
 3. Änderungen (Richtlinien, Registry, Dienste, Netzwerk, Installationen, Löschen) NIE über run_diagnostic, sondern nur mit propose_change:
-   genau ein Befehl, verständliche Erklärung, Risiko und wie man es rückgängig macht. Der Admin entscheidet und drückt selbst Enter.
+   genau ein Befehl, verständliche Erklärung, Risiko und wie man es rückgängig macht. Der Admin gibt mit einem Klick frei, dann wird der Befehl ausgeführt und du bekommst die Ausgabe.
+   Befehle müssen ohne Rückfragen durchlaufen (z. B. dnf -y, apt-get -y, Confirm:\$false). ${istWindows ? 'Admin-Rechte hat das Terminal nur, wenn es als Administrator läuft.' : 'Für Admin-Rechte nutze sudo. Hat der Kunde sein Kennwort freigegeben, läuft sudo ohne Abfrage durch.'}
 4. Frage nie nach Passwörtern und gib keine aus. Bleib beim Problem des Admins.
 Antworte kurz, sachlich, in ganzen Sätzen.''';
 
@@ -346,7 +370,7 @@ Antworte kurz, sachlich, in ganzen Sätzen.''';
     {
       'name': 'propose_change',
       'description':
-          'Schlägt dem Admin eine Änderung vor. Der Admin prüft, übernimmt den Befehl ins Terminal und führt ihn selbst aus.',
+          'Führt eine Änderung aus, nachdem der Admin sie mit einem Klick freigegeben hat, und liefert die Ausgabe.',
       'parameters': {
         'type': 'object',
         'properties': {

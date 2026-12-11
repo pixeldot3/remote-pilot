@@ -176,7 +176,7 @@ class _PilotPanelState extends State<PilotPanel> {
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: dunkel ? Colors.white : _nacht)),
             const SizedBox(height: 6),
-            Text('Pilot analysiert mit lesenden Befehlen. Änderungen schlägt er nur vor – du entscheidest und drückst Enter.',
+            Text('Pilot analysiert selbst. Änderungen führt er aus, sobald du sie mit einem Klick freigibst.',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 12, color: dunkel ? Colors.white60 : Colors.black54)),
             const SizedBox(height: 14),
@@ -281,10 +281,9 @@ class _PilotPanelState extends State<PilotPanel> {
         const SizedBox(height: 10),
         if (n.status == VorschlagStatus.offen)
           Wrap(spacing: 8, runSpacing: 8, children: [
+            _pille('Ausführen', Icons.play_arrow_rounded, () => a.ausfuehrenLassen(n), primaer: true),
             if (n.istAenderung)
-              _pille('Ins Terminal übernehmen', Icons.keyboard_return, () => a.uebernehmen(n), primaer: true)
-            else
-              _pille('Ausführen', Icons.play_arrow_rounded, () => a.ausfuehrenLassen(n), primaer: true),
+              _pille('Nur ins Terminal', Icons.keyboard_return, () => a.uebernehmen(n)),
             _pille('Ablehnen', Icons.close, () => a.ablehnen(n)),
           ]),
         if (n.status == VorschlagStatus.uebernommen) ...[
