@@ -5,6 +5,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../consts.dart';
 import 'pilot_agent.dart';
 
 const _cyan = Color(0xFF2FC1FF);
@@ -154,6 +155,17 @@ class _PilotPanelState extends State<PilotPanel> {
     );
   }
 
+  /// Startvorschläge passend zum Betriebssystem der Gegenstelle.
+  List<String> _vorschlaege() {
+    final p = a.plattform;
+    final speziell = p == kPeerPlatformWindows
+        ? 'Welche Gruppenrichtlinien greifen?'
+        : p == kPeerPlatformMacOS
+            ? 'Warum ist der Mac so langsam?'
+            : 'Welche Dienste sind fehlgeschlagen?';
+    return ['Mach eine Systemanalyse', 'Warum geht das Internet nicht?', speziell, 'Drucker druckt nicht'];
+  }
+
   Widget _leer(bool dunkel) => Center(
         child: Padding(
           padding: const EdgeInsets.all(28),
@@ -169,12 +181,7 @@ class _PilotPanelState extends State<PilotPanel> {
                 style: TextStyle(fontSize: 12, color: dunkel ? Colors.white60 : Colors.black54)),
             const SizedBox(height: 14),
             Wrap(spacing: 6, runSpacing: 6, alignment: WrapAlignment.center, children: [
-              for (final v in [
-                'Mach eine Systemanalyse',
-                'Warum geht das Internet nicht?',
-                'Welche Gruppenrichtlinien greifen?',
-                'Drucker druckt nicht',
-              ])
+              for (final v in _vorschlaege())
                 ActionChip(
                   label: Text(v, style: const TextStyle(fontSize: 12)),
                   shape: const StadiumBorder(),

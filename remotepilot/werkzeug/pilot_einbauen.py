@@ -143,6 +143,26 @@ class _PilotKnopf extends StatelessWidget {
 '''
     p.write_text(t, encoding="utf-8")
 
+# Linux-Flatpak: Fern-Terminal auf dem echten System starten, nicht im Sandkasten.
+# flatpak-spawn --host braucht --talk-name=org.freedesktop.Flatpak (steht im Manifest).
+ersetze("src/server/terminal_service.rs",
+        "        #[allow(unused_mut)]\n        let mut cmd = CommandBuilder::new(&shell);\n",
+        "        #[allow(unused_mut)]\n        let mut cmd = CommandBuilder::new(&shell);\n"
+        "        // Remote Pilot: im Flatpak die Login-Shell des Nutzers auf dem Host starten.\n"
+        "        #[cfg(target_os = \"linux\")]\n"
+        "        if std::path::Path::new(\"/.flatpak-info\").exists() {\n"
+        "            cmd = CommandBuilder::new(\"flatpak-spawn\");\n"
+        "            cmd.args([\n"
+        "                \"--host\",\n"
+        "                \"--watch-bus\",\n"
+        "                \"--env=TERM=xterm-256color\",\n"
+        "                \"/bin/sh\",\n"
+        "                \"-c\",\n"
+        "                \"cd \\\"$HOME\\\"; s=$(getent passwd \\\"$(id -un)\\\" | cut -d: -f7); exec \\\"${s:-/bin/bash}\\\" -l\",\n"
+        "            ]);\n"
+        "            log::debug!(\"Flatpak: Shell per flatpak-spawn --host\");\n"
+        "        }\n")
+
 if fehler:
     print("ACHTUNG:\n" + "\n".join("  " + f for f in fehler))
     sys.exit(1)
