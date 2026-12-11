@@ -1,4 +1,4 @@
-// Remote Pilot – Kunden-Fenster: Admin-Rechte für diese Sitzung freigeben.
+// Deskpilot – Kunden-Fenster: Admin-Rechte für diese Sitzung freigeben.
 //
 // Das Kennwort bleibt auf diesem Rechner. Es wird nur an sudo geliefert, wenn der Techniker
 // oder Pilot einen Admin-Befehl ausführt. Sitzungsende oder „Zurückziehen“ löscht es.

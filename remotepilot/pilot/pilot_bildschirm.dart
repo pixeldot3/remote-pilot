@@ -1,4 +1,4 @@
-// Remote Pilot – Pilot sieht und bedient den Bildschirm der Fernsitzung.
+// Deskpilot – Pilot sieht und bedient den Bildschirm der Fernsitzung.
 //
 // Bilder: RustDesk-Screenshot der Gegenstelle (frisches Vollbild, ohne Speichern-Dialog),
 // verkleinert auf höchstens 1280 px Breite. Koordinaten kommen von Gemini normiert auf

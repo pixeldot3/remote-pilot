@@ -1,4 +1,4 @@
-// Remote Pilot – Pilot-Leiste links im Fernsitzungsfenster (nur beim Techniker sichtbar).
+// Deskpilot – Pilot-Leiste links im Fernsitzungsfenster (nur beim Techniker sichtbar).
 //
 // Die Leiste schiebt die Fernansicht nach rechts: CanvasModel.pilotBreite fließt in
 // leftToEdge ein, damit Bildgröße und Mausumrechnung zur verkleinerten Fläche passen.

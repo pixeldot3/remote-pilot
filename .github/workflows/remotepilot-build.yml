@@ -1,5 +1,5 @@
 # AUTOMATISCH ERZEUGT von remotepilot/werkzeug/workflow_bauen.py – nicht von Hand ändern.
-name: Remote Pilot bauen
+name: Deskpilot bauen
 
 on:
   workflow_dispatch:
@@ -54,7 +54,7 @@ env:
   FLUTTER_RISCV64_ENGINE_SHA256: "a305a700a3edc91511beae6d8e7f48b7bde43ae36dcfc43aadf302ea8b1b7b18"
   # for arm64 linux because official Dart SDK does not work
   FLUTTER_ELINUX_VERSION: "3.16.9"
-  TAG_NAME: "${{ github.ref_type == 'tag' && github.ref_name || 'remotepilot-nightly' }}"
+  TAG_NAME: "${{ github.ref_type == 'tag' && github.ref_name || 'deskpilot-nightly' }}"
   VCPKG_BINARY_SOURCES: "clear;x-gha,readwrite"
   # vcpkg version: 2026.07.29
   # If we change the `VCPKG COMMIT_ID`, please remember:
@@ -144,7 +144,7 @@ jobs:
         with:
           persist-credentials: false
           submodules: recursive
-      - name: Remote-Pilot-Anpassungen anwenden
+      - name: Deskpilot-Anpassungen anwenden
         shell: bash
         run: sh remotepilot/werkzeug/anwenden.sh
 
@@ -454,7 +454,7 @@ jobs:
           python3 ./generate.py -f ../../rustdesk/ -o . -e ../../rustdesk/rustdesk.exe
           popd
           mkdir -p ./SignOutput
-          mv ./target/release/rustdesk-portable-packer.exe ./SignOutput/remotepilot-${{ env.VERSION }}-${{ matrix.job.arch }}.exe
+          mv ./target/release/rustdesk-portable-packer.exe ./SignOutput/deskpilot-${{ env.VERSION }}-${{ matrix.job.arch }}.exe
 
       - name: Add MSBuild to PATH
         uses: microsoft/setup-msbuild@6fb02220983dee41ce7ae257b6f4d8f9bf5ed4ce # v2
@@ -477,8 +477,8 @@ jobs:
           $msiPlatform = if ('${{ matrix.job.arch }}' -eq 'aarch64') { 'ARM64' } else { 'x64' }
           msbuild msi.sln -p:Configuration=Release -p:Platform=$msiPlatform /p:TargetVersion=Windows10
           $msi = Get-ChildItem ./Package/bin/*/Release/en-us/Package.msi | Select-Object -First 1
-          mv $msi.FullName ../../SignOutput/remotepilot-${{ env.VERSION }}-${{ matrix.job.arch }}.msi
-          sha256sum ../../SignOutput/remotepilot-*.msi
+          mv $msi.FullName ../../SignOutput/deskpilot-${{ env.VERSION }}-${{ matrix.job.arch }}.msi
+          sha256sum ../../SignOutput/deskpilot-*.msi
 
       - name: Build pre-built MSI template
         # Two things this works around: preprocess.py rewrites res/msi in place, so the
@@ -539,7 +539,7 @@ jobs:
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: windows-flutter-${{ matrix.job.arch }}-exe
-          path: ./SignOutput/remotepilot-${{ env.VERSION }}-${{ matrix.job.arch }}.exe
+          path: ./SignOutput/deskpilot-${{ env.VERSION }}-${{ matrix.job.arch }}.exe
           if-no-files-found: error
 
       - name: Upload signed Windows Flutter MSI
@@ -547,7 +547,7 @@ jobs:
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: windows-flutter-${{ matrix.job.arch }}-msi
-          path: ./SignOutput/remotepilot-${{ env.VERSION }}-${{ matrix.job.arch }}.msi
+          path: ./SignOutput/deskpilot-${{ env.VERSION }}-${{ matrix.job.arch }}.msi
           if-no-files-found: error
 
       - name: Publish Release
@@ -557,8 +557,8 @@ jobs:
           prerelease: true
           tag_name: ${{ env.TAG_NAME }}
           files: |
-            ./SignOutput/remotepilot-*.msi
-            ./SignOutput/remotepilot-*.exe
+            ./SignOutput/deskpilot-*.msi
+            ./SignOutput/deskpilot-*.exe
 
   # The fallback for the flutter version, we use Sciter for 32bit Windows.
   build-for-macOS:
@@ -601,7 +601,7 @@ jobs:
         with:
           persist-credentials: false
           submodules: recursive
-      - name: Remote-Pilot-Anpassungen anwenden
+      - name: Deskpilot-Anpassungen anwenden
         shell: bash
         run: sh remotepilot/werkzeug/anwenden.sh
 
@@ -804,18 +804,18 @@ jobs:
       - name: create unsigned dmg
         if: env.UPLOAD_ARTIFACT == 'true'
         run: |
-          codesign --force --deep -s - ./flutter/build/macos/Build/Products/Release/RemotePilot.app
+          codesign --force --deep -s - ./flutter/build/macos/Build/Products/Release/Deskpilot.app
           CREATE_DMG="$(command -v create-dmg)"
           CREATE_DMG="$(readlink -f "$CREATE_DMG")"
           sed -i -e 's/MAXIMUM_UNMOUNTING_ATTEMPTS=3/MAXIMUM_UNMOUNTING_ATTEMPTS=7/' "$CREATE_DMG"
-          create-dmg --icon "RemotePilot.app" 200 190 --hide-extension "RemotePilot.app" --window-size 800 400 --app-drop-link 600 185 remotepilot-${{ env.VERSION }}-${{ matrix.job.arch }}.dmg ./flutter/build/macos/Build/Products/Release/RemotePilot.app
+          create-dmg --icon "Deskpilot.app" 200 190 --hide-extension "Deskpilot.app" --window-size 800 400 --app-drop-link 600 185 deskpilot-${{ env.VERSION }}-${{ matrix.job.arch }}.dmg ./flutter/build/macos/Build/Products/Release/Deskpilot.app
 
       - name: Upload unsigned macOS app
         if: env.UPLOAD_ARTIFACT == 'true'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: rustdesk-unsigned-macos-${{ matrix.job.arch }}
-          path: remotepilot-${{ env.VERSION }}-${{ matrix.job.arch }}.dmg # can not upload the directory directly or tar.gz, which destroy the link structure, causing the codesign failed
+          path: deskpilot-${{ env.VERSION }}-${{ matrix.job.arch }}.dmg # can not upload the directory directly or tar.gz, which destroy the link structure, causing the codesign failed
 
       - name: Codesign app and create signed dmg
         if: env.MACOS_P12_BASE64 != null && env.UPLOAD_ARTIFACT == 'true'
@@ -831,20 +831,20 @@ jobs:
           rm -rf *.dmg || true
           # the identity secret carries its own shell quoting, so expand it inline like the dmg codesign below
           bash ./.github/scripts/sign-macos-app.sh \
-            ./flutter/build/macos/Build/Products/Release/RemotePilot.app \
+            ./flutter/build/macos/Build/Products/Release/Deskpilot.app \
             ${{ secrets.MACOS_CODESIGN_IDENTITY }} \
             ./flutter/macos/Runner/Release.entitlements
           if [ "$PUBLISH_UPDATE_METADATA" = "true" ]; then
-            reported_version="$(./flutter/build/macos/Build/Products/Release/RemotePilot.app/Contents/MacOS/RemotePilot --version)"
+            reported_version="$(./flutter/build/macos/Build/Products/Release/Deskpilot.app/Contents/MacOS/Deskpilot --version)"
             if [ "$reported_version" != "$VERSION" ]; then
               echo "::error::RustDesk reports version '$reported_version', expected '$VERSION'"
               exit 1
             fi
           fi
-          create-dmg --icon "RemotePilot.app" 200 190 --hide-extension "RemotePilot.app" --window-size 800 400 --app-drop-link 600 185 remotepilot-${{ env.VERSION }}.dmg ./flutter/build/macos/Build/Products/Release/RemotePilot.app
-          codesign --force --options runtime -s ${{ secrets.MACOS_CODESIGN_IDENTITY }} --deep --strict remotepilot-${{ env.VERSION }}.dmg -vvv
-          # notarize the remotepilot-${{ env.VERSION }}.dmg
-          rcodesign notary-submit --api-key-path ${{ github.workspace }}/rustdesk.json  --staple remotepilot-${{ env.VERSION }}.dmg
+          create-dmg --icon "Deskpilot.app" 200 190 --hide-extension "Deskpilot.app" --window-size 800 400 --app-drop-link 600 185 deskpilot-${{ env.VERSION }}.dmg ./flutter/build/macos/Build/Products/Release/Deskpilot.app
+          codesign --force --options runtime -s ${{ secrets.MACOS_CODESIGN_IDENTITY }} --deep --strict deskpilot-${{ env.VERSION }}.dmg -vvv
+          # notarize the deskpilot-${{ env.VERSION }}.dmg
+          rcodesign notary-submit --api-key-path ${{ github.workspace }}/rustdesk.json  --staple deskpilot-${{ env.VERSION }}.dmg
 
       - name: Rename rustdesk
         if: env.UPLOAD_ARTIFACT == 'true'
@@ -853,17 +853,17 @@ jobs:
           VERSION: ${{ env.VERSION }}
           ARCH: ${{ matrix.job.arch }}
         run: |
-          if [ -f "remotepilot-${VERSION}.dmg" ]; then
-              mv "remotepilot-${VERSION}.dmg" "remotepilot-${VERSION}-${ARCH}.dmg"
+          if [ -f "deskpilot-${VERSION}.dmg" ]; then
+              mv "deskpilot-${VERSION}.dmg" "deskpilot-${VERSION}-${ARCH}.dmg"
           fi
-          test -f "remotepilot-${VERSION}-${ARCH}.dmg"
+          test -f "deskpilot-${VERSION}-${ARCH}.dmg"
 
       - name: Upload signed macOS DMG
         if: env.UPLOAD_ARTIFACT == 'true' && env.PUBLISH_UPDATE_METADATA == 'true' && env.MACOS_P12_BASE64 != null
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: macos-${{ matrix.job.arch }}-dmg
-          path: ./remotepilot-${{ env.VERSION }}-${{ matrix.job.arch }}.dmg
+          path: ./deskpilot-${{ env.VERSION }}-${{ matrix.job.arch }}.dmg
           if-no-files-found: error
 
       - name: Publish DMG package
@@ -873,7 +873,7 @@ jobs:
           prerelease: true
           tag_name: ${{ env.TAG_NAME }}
           files: |
-            remotepilot*-${{ matrix.job.arch }}.dmg
+            deskpilot*-${{ matrix.job.arch }}.dmg
 
   build-rustdesk-linux:
     if: ${{ github.event.inputs.plattform == '' || github.event.inputs.plattform == 'alle' || github.event.inputs.plattform == 'linux' }}
@@ -926,7 +926,7 @@ jobs:
         with:
           persist-credentials: false
           submodules: recursive
-      - name: Remote-Pilot-Anpassungen anwenden
+      - name: Deskpilot-Anpassungen anwenden
         shell: bash
         run: sh remotepilot/werkzeug/anwenden.sh
 
@@ -1334,7 +1334,7 @@ jobs:
         with:
           persist-credentials: false
           submodules: recursive
-      - name: Remote-Pilot-Anpassungen anwenden
+      - name: Deskpilot-Anpassungen anwenden
         shell: bash
         run: sh remotepilot/werkzeug/anwenden.sh
 
@@ -1374,7 +1374,7 @@ jobs:
             git clone https://github.com/flathub/shared-modules.git
             git -C shared-modules checkout 34add58f536223b780a3c9f077980cdaa51fc81f || exit 1
             flatpak-builder --user --install-deps-from=flathub -y --force-clean --repo=repo ./build ./rustdesk.json
-            flatpak build-bundle ./repo remotepilot-${{ env.VERSION }}-${{ matrix.job.arch }}${{ matrix.job.suffix }}.flatpak de.trendtreiber.RemotePilot
+            flatpak build-bundle ./repo deskpilot-${{ env.VERSION }}-${{ matrix.job.arch }}${{ matrix.job.suffix }}.flatpak de.trendtreiber.Deskpilot
 
       - name: Publish flatpak package
         uses: softprops/action-gh-release@de2c0eb89ae2a093876385947365aca7b0e5f844 # v1
@@ -1382,5 +1382,5 @@ jobs:
           prerelease: true
           tag_name: ${{ env.TAG_NAME }}
           files: |
-            flatpak/remotepilot-${{ env.VERSION }}-${{ matrix.job.arch }}${{ matrix.job.suffix }}.flatpak
+            flatpak/deskpilot-${{ env.VERSION }}-${{ matrix.job.arch }}${{ matrix.job.suffix }}.flatpak
 

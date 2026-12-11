@@ -3771,7 +3771,7 @@ Color? disabledTextColor(BuildContext context, bool enabled) {
 }
 
 Widget loadPowered(BuildContext context) {
-  if (true) {  // Remote Pilot: Hinweis nur unter „Über“
+  if (true) {  // Deskpilot: Hinweis nur unter „Über“
     return SizedBox.shrink();
   }
   return MouseRegion(
@@ -4042,7 +4042,7 @@ get defaultOptionAccessMode => isCustomClient ? 'custom' : '';
 get defaultOptionApproveMode => isCustomClient ? 'password-click' : '';
 
 bool whitelistNotEmpty() {
-  // https://www.trendtreiber.de/apps/remotepilot/hilfe/#whitelist
+  // https://www.trendtreiber.de/apps/deskpilot/hilfe/#whitelist
   final v = bind.mainGetOptionSync(key: kOptionWhitelist);
   return v != '' && v != ',';
 }

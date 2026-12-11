@@ -1,4 +1,4 @@
-// Remote Pilot – KI-Copilot fürs Fern-Terminal (Gemini).
+// Deskpilot – KI-Copilot fürs Fern-Terminal (Gemini).
 //
 // Ablauf:
 //  * Lesende Diagnose-Befehle (Allowlist) führt der Agent selbst im Fern-Terminal aus
@@ -476,7 +476,7 @@ class PilotAgent with ChangeNotifier {
         // sudo fragt im Terminal nach dem Kennwort → Kunde hat keine Admin-Rechte freigegeben
         if (!istWindows && RegExp(r'\[sudo\][^\n]*(:|：)\s*$|^Password:\s*$', multiLine: true).hasMatch(t.substring(a))) {
           return '(sudo wartet auf ein Kennwort. Der Kunde hat keine Admin-Rechte freigegeben. '
-              'Der Admin kann das Kennwort im Terminal eingeben oder den Kunden bitten, es in Remote Pilot freizugeben.)';
+              'Der Admin kann das Kennwort im Terminal eingeben oder den Kunden bitten, es in Deskpilot freizugeben.)';
         }
       }
     }
@@ -523,7 +523,7 @@ class PilotAgent with ChangeNotifier {
   }
 
   String _systemText() => '''
-Du bist „Pilot“, der KI-Assistent in Remote Pilot, einer Fernwartungs-Software von Trendtreiber.
+Du bist „Pilot“, der KI-Assistent in Deskpilot, einer Fernwartungs-Software von Trendtreiber.
 Ein IT-Admin ist ${bildschirm != null ? 'per Fernsitzung (Bildschirm + verdecktes Terminal)' : 'per Fern-Terminal'} mit dem Rechner eines Kunden verbunden. Betriebssystem des Kunden: $plattform.
 Shell: ${istWindows ? 'PowerShell' : 'bash/zsh'}.${hatTerminal ? '' : ' Das Terminal ist (noch) nicht verbunden – arbeite über den Bildschirm.'}
 ${bildschirm != null ? _desktopText() : ''}

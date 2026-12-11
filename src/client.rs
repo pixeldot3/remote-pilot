@@ -130,7 +130,7 @@ pub const SCRAP_OTHER_VERSION_OR_X11_REQUIRED: &str =
 pub const SCRAP_XDP_PORTAL_UNAVAILABLE: &str =
     "xdp-portal-unavailable";
 pub const SCRAP_X11_REQUIRED: &str = "x11 expected";
-pub const SCRAP_X11_REF_URL: &str = "https://www.trendtreiber.de/apps/remotepilot/hilfe/#x11-required";
+pub const SCRAP_X11_REF_URL: &str = "https://www.trendtreiber.de/apps/deskpilot/hilfe/#x11-required";
 
 #[cfg(not(target_os = "linux"))]
 pub const AUDIO_BUFFER_MS: usize = 3000;
@@ -4501,7 +4501,7 @@ lazy_static::lazy_static! {
             msgtype: "error",
             title: "Login Error",
             text: "Login screen using Wayland is not supported",
-            link: "https://www.trendtreiber.de/apps/remotepilot/hilfe/#login-screen",
+            link: "https://www.trendtreiber.de/apps/deskpilot/hilfe/#login-screen",
             try_again: true,
         }), (LOGIN_MSG_NO_PASSWORD_ACCESS, LoginErrorMsgBox{
             msgtype: "wait-remote-accept-nook",

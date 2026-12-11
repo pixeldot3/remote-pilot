@@ -33,9 +33,9 @@ for f in (WURZEL / "pilot").glob("*.dart"):
 tm = "flutter/lib/models/terminal_model.dart"
 ersetze(tm, "  bool _disposed = false;\n",
         "  bool _disposed = false;\n\n"
-        "  /// Remote Pilot: Mitleser der Terminal-Ausgabe (KI-Agent).\n"
+        "  /// Deskpilot: Mitleser der Terminal-Ausgabe (KI-Agent).\n"
         "  final List<void Function(String)> outputTaps = [];\n\n"
-        "  /// Remote Pilot: Eingabe des Agenten senden (ohne Tastatur-Semantik).\n"
+        "  /// Deskpilot: Eingabe des Agenten senden (ohne Tastatur-Semantik).\n"
         "  Future<void> agentSend(String data) => _sendInputPayload(data);\n")
 ersetze(tm, "        _writeToTerminal(text, suppressTerminalOutput: suppressTerminalOutput);",
         "        _writeToTerminal(text, suppressTerminalOutput: suppressTerminalOutput);\n"
@@ -111,7 +111,7 @@ t = p.read_text(encoding="utf-8")
 if "class _PilotKnopf" not in t:
     t += '''
 
-/// Remote Pilot: schwebender Glas-Knopf, öffnet die Pilot-Seitenleiste.
+/// Deskpilot: schwebender Glas-Knopf, öffnet die Pilot-Seitenleiste.
 class _PilotKnopf extends StatelessWidget {
   final VoidCallback onTap;
   const _PilotKnopf({required this.onTap});
@@ -184,7 +184,7 @@ ersetze(sp,
 # Sitzungsende → Freigabe löschen
 sm = "flutter/lib/models/server_model.dart"
 ersetze(sm, "      if (desktopType == DesktopType.cm && _clients.isEmpty) {\n        hideCmWindow();",
-        "      // Remote Pilot: keine aktive Verbindung mehr → Admin-Freigabe löschen\n"
+        "      // Deskpilot: keine aktive Verbindung mehr → Admin-Freigabe löschen\n"
         "      if (_clients.every((c) => c.disconnected)) bind.cmPilotSudoClear();\n"
         "      if (desktopType == DesktopType.cm && _clients.isEmpty) {\n        hideCmWindow();")
 
@@ -192,7 +192,7 @@ ersetze(sm, "      if (desktopType == DesktopType.cm && _clients.isEmpty) {\n   
 cm_ = "flutter/lib/common.dart"
 ersetze(cm_, "        // Center the main window only if no position is saved (on first run).\n        if (isWindows || isLinux) {\n          await windowManager.center();\n        }\n",
         "        // Center the main window only if no position is saved (on first run).\n        if (isWindows || isLinux) {\n          await windowManager.center();\n        }\n"
-        "        // Remote Pilot: erster Start → Größe passend zu Bildschirm und Skalierung\n"
+        "        // Deskpilot: erster Start → Größe passend zu Bildschirm und Skalierung\n"
         "        await rpErsteFenstergroesse();\n")
 ersetze(cm_, "import 'package:flutter_hbb/utils/multi_window_manager.dart';\n",
         "import 'package:flutter_hbb/utils/multi_window_manager.dart';\nimport 'package:flutter_hbb/pilot/rp_oberflaeche.dart';\n")
@@ -219,7 +219,7 @@ ersetze(rp, "          return bodyWidget();\n        }\n      }),\n    );\n  }\n
 md = "flutter/lib/models/model.dart"
 # Fernansicht rückt um die Leistenbreite nach rechts – Bildgröße und Mausumrechnung nutzen leftToEdge.
 ersetze(md, "  static double get leftToEdge =>\n      isDesktop ? windowBorderWidth + kDragToResizeAreaPadding.left : 0;\n",
-        "  /// Remote Pilot: Breite der Pilot-Leiste links (0 = geschlossen).\n"
+        "  /// Deskpilot: Breite der Pilot-Leiste links (0 = geschlossen).\n"
         "  static double pilotBreite = 0;\n"
         "  static double get leftToEdge =>\n"
         "      (isDesktop ? windowBorderWidth + kDragToResizeAreaPadding.left : 0) + pilotBreite;\n")

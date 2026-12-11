@@ -1,5 +1,5 @@
 
-// Remote Pilot: Admin-Freigabe des Kunden für diese Sitzung (Kennwort bleibt lokal).
+// Deskpilot: Admin-Freigabe des Kunden für diese Sitzung (Kennwort bleibt lokal).
 pub fn cm_pilot_sudo_set(password: String) -> SyncReturn<bool> {
     SyncReturn(crate::pilot_sudo::setzen(password))
 }

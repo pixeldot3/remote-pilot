@@ -1,4 +1,4 @@
-# Baut Logo (dunkel/hell), Mac-Icon, ICO-Dateien und Vorschau für Remote Pilot (Stil wie Discpilot/Campilot).
+# Baut Logo (dunkel/hell), Mac-Icon, ICO-Dateien und Vorschau für Deskpilot (Stil wie Discpilot/Campilot).
 # Aufruf: ~/Documents/Trendtreiber/diktor/werkzeuge/venv/bin/python logo_bauen.py  (braucht fontTools + rsvg-convert)
 import re, subprocess, os, shutil, struct
 from wortmarke import pfade
@@ -12,7 +12,7 @@ def rsvg(src, dst, w=None, h=None):
     subprocess.run(a, check=True)
 
 def logo(name, text_farbe, sub_farbe):
-    d1, w1 = pfade("montserrat.woff2", "REMOTE PILOT", 800, 110, 196, 120)
+    d1, w1 = pfade("montserrat.woff2", "DESKPILOT", 800, 110, 196, 120)
     d2, w2 = pfade("montserrat.woff2", "VON TRENDTREIBER", 600, 25, 199, 160, track=4.2)
     breite = int(max(w1 + 34, w2) + 10)
     svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {breite} 200" width="{breite}" height="200">

@@ -55,10 +55,10 @@ class TerminalModel with ChangeNotifier {
 
   bool _disposed = false;
 
-  /// Remote Pilot: Mitleser der Terminal-Ausgabe (KI-Agent).
+  /// Deskpilot: Mitleser der Terminal-Ausgabe (KI-Agent).
   final List<void Function(String)> outputTaps = [];
 
-  /// Remote Pilot: Eingabe des Agenten senden (ohne Tastatur-Semantik).
+  /// Deskpilot: Eingabe des Agenten senden (ohne Tastatur-Semantik).
   Future<void> agentSend(String data) => _sendInputPayload(data);
 
   /// Callback to check whether Ctrl modifier lock is currently active.

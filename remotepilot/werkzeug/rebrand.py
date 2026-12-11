@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Macht aus dem RustDesk-Quellcode in der Repo-Wurzel die Ausgabe „Remote Pilot“.
+"""Macht aus dem RustDesk-Quellcode in der Repo-Wurzel die Ausgabe „Deskpilot“.
 
 Gezielte Ersetzungen statt Suchen-und-Ersetzen über alles: So lassen sich
 spätere RustDesk-Versionen einspielen (git pull) und das Skript erneut laufen.
@@ -17,13 +17,13 @@ APP = WURZEL.parent  # Repo-Wurzel = RustDesk-Code, unsere Teile in remotepilot/
 MARKE = WURZEL / "marke"
 
 # ---- Einstellungen -------------------------------------------------------
-APP_NAME = "RemotePilot"                 # technischer Name (Pfade, Dienst, Fenstertitel)
-ANZEIGE = "Remote Pilot"                 # Anzeigename in Systemdialogen
+APP_NAME = "Deskpilot"                 # technischer Name (Pfade, Dienst, Fenstertitel)
+ANZEIGE = "Deskpilot"                 # Anzeigename in Systemdialogen
 ORG = "de.trendtreiber"
-BUNDLE_ID = "de.trendtreiber.remotepilot"
-SERVER = "rp.trendtreiber.de"            # eigener ID-/Vermittlungsserver (hbbs) – noch einzurichten
+BUNDLE_ID = "de.trendtreiber.deskpilot"
+SERVER = "dp.trendtreiber.de"            # eigener ID-/Vermittlungsserver (hbbs) – noch einzurichten
 SERVER_KEY = ""                          # öffentlicher Schlüssel von hbbs (id_ed25519.pub), nach Einrichtung eintragen
-APP_URL = "https://www.trendtreiber.de/apps/remotepilot/"
+APP_URL = "https://www.trendtreiber.de/apps/deskpilot/"
 HILFE_URL = APP_URL + "hilfe/"
 DATENSCHUTZ_URL = "https://www.trendtreiber.de/datenschutz/"
 FIRMA = "Trendtreiber"
@@ -91,7 +91,7 @@ ersetze("flutter/lib/mobile/pages/settings_page.dart", "child: Text('rustdesk.co
 # 5) Kein „Powered by RustDesk“ auf der Startseite
 ersetze("flutter/lib/common.dart",
         "Widget loadPowered(BuildContext context) {\n  if (bind.mainGetBuildinOption(key: \"hide-powered-by-me\") == 'Y') {",
-        "Widget loadPowered(BuildContext context) {\n  if (true) {  // Remote Pilot: Hinweis nur unter „Über“")
+        "Widget loadPowered(BuildContext context) {\n  if (true) {  // Deskpilot: Hinweis nur unter „Über“")
 
 # 6) „Über“: eigene Firma + der eine Lizenzhinweis auf RustDesk
 ersetze("flutter/lib/desktop/pages/desktop_setting_page.dart",
@@ -119,11 +119,11 @@ ersetze("flutter/macos/Runner.xcodeproj/project.pbxproj", "PRODUCT_BUNDLE_IDENTI
         f"PRODUCT_BUNDLE_IDENTIFIER = {BUNDLE_ID};", alle=True)
 ersetze("flutter/macos/Runner/Info.plist", "<string>com.carriez.rustdesk</string>", f"<string>{BUNDLE_ID}</string>")
 
-# 7b) Mac-Bauskript: Bündel heißt jetzt RemotePilot.app
+# 7b) Mac-Bauskript: Bündel heißt jetzt Deskpilot.app
 ersetze("build.py", "RustDesk.app", f"{APP_NAME}.app", alle=True)
 ersetze("build.py", '--volname \\"RustDesk Installer\\"', f'--volname \\"{ANZEIGE} Installer\\"')
-ersetze("build.py", " rustdesk.dmg ", " remotepilot.dmg ")
-ersetze("build.py", 'os.rename("rustdesk.dmg", f"../rustdesk-{version}.dmg")', 'os.rename("remotepilot.dmg", f"../remotepilot-{version}.dmg")')
+ersetze("build.py", " rustdesk.dmg ", " deskpilot.dmg ")
+ersetze("build.py", 'os.rename("rustdesk.dmg", f"../rustdesk-{version}.dmg")', 'os.rename("deskpilot.dmg", f"../deskpilot-{version}.dmg")')
 
 # 8) Windows-Dateiinfos
 rc = "flutter/windows/runner/Runner.rc"
@@ -135,7 +135,7 @@ t = re.sub(r'VALUE "CompanyName", "[^"]*" "\\0"', f'VALUE "CompanyName", "{FIRMA
 t = re.sub(r'VALUE "LegalCopyright", "[^"]*" "\\0"', f'VALUE "LegalCopyright", "Copyright (C) 2026 {FIRMA}" "\\\\0"', t)
 (APP / rc).write_text(t)
 
-# 8b) Linux: Desktop-Eintrag und Flatpak (Kennung de.trendtreiber.RemotePilot)
+# 8b) Linux: Desktop-Eintrag und Flatpak (Kennung de.trendtreiber.Deskpilot)
 ersetze("res/rustdesk.desktop", "Name=RustDesk", f"Name={ANZEIGE}", optional=True)
 ersetze("res/rustdesk.desktop", "GenericName=Remote Desktop", "GenericName=Fernwartung", optional=True)
 ersetze("res/rustdesk.desktop", "Comment=Remote Desktop", "Comment=Fernwartung mit KI-Pilot", optional=True)
@@ -145,13 +145,13 @@ ersetze("res/rustdesk.desktop", "Name=Open a New Window", "Name=Neues Fenster", 
 import json
 fp = APP / "flatpak/rustdesk.json"
 man = json.loads(fp.read_text(encoding="utf-8"))
-man["id"] = "de.trendtreiber.RemotePilot"
+man["id"] = "de.trendtreiber.Deskpilot"
 fp.write_text(json.dumps(man, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 (APP / "flatpak/com.rustdesk.RustDesk.metainfo.xml").write_text(f"""<?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
-  <id>de.trendtreiber.RemotePilot</id>
+  <id>de.trendtreiber.Deskpilot</id>
   <developer id="de.trendtreiber"><name>{FIRMA}</name></developer>
-  <launchable type="desktop-id">de.trendtreiber.RemotePilot.desktop</launchable>
+  <launchable type="desktop-id">de.trendtreiber.Deskpilot.desktop</launchable>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>AGPL-3.0-only</project_license>
   <name>{ANZEIGE}</name>
@@ -190,4 +190,4 @@ if fehler:
     print("ACHTUNG – diese Stellen haben sich geändert und müssen angepasst werden:")
     print("\n".join("  " + f for f in fehler))
     sys.exit(1)
-print("Remote Pilot: Umbenennung vollständig angewendet.")
+print("Deskpilot: Umbenennung vollständig angewendet.")

@@ -1,4 +1,4 @@
-// Remote Pilot – Seitenleiste „Pilot“ (Glas-Stil) neben dem Fern-Terminal bzw. links in der Fernsitzung.
+// Deskpilot – Seitenleiste „Pilot“ (Glas-Stil) neben dem Fern-Terminal bzw. links in der Fernsitzung.
 
 import 'dart:io';
 import 'dart:ui';

@@ -41,7 +41,7 @@ class _OnlineStatusWidgetState extends State<OnlineStatusWidget> {
   double? get height => bind.isIncomingOnly() ? null : em * 3;
 
   void onUsePublicServerGuide() {
-    const url = "https://www.trendtreiber.de/apps/remotepilot/";
+    const url = "https://www.trendtreiber.de/apps/deskpilot/";
     canLaunchUrlString(url).then((can) {
       if (can) {
         launchUrlString(url);

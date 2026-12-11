@@ -1,10 +1,14 @@
-// Remote Pilot – Seitenleiste „Pilot“ (Glas-Stil) neben dem Fern-Terminal.
+// Deskpilot – Seitenleiste „Pilot“ (Glas-Stil) neben dem Fern-Terminal bzw. links in der Fernsitzung.
 
+import 'dart:io';
 import 'dart:ui';
 
+import 'package:desktop_drop/desktop_drop.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../consts.dart';
 import 'pilot_agent.dart';
 
 const _cyan = Color(0xFF2FC1FF);
@@ -13,7 +17,10 @@ const _nacht = Color(0xFF111418);
 class PilotPanel extends StatefulWidget {
   final PilotAgent agent;
   final VoidCallback onClose;
-  const PilotPanel({Key? key, required this.agent, required this.onClose}) : super(key: key);
+  /// Sitzungsknöpfe unter dem Kopf (Symbol, Hinweis, Aktion).
+  final List<(IconData, String, VoidCallback)> aktionen;
+  const PilotPanel({Key? key, required this.agent, required this.onClose, this.aktionen = const []})
+      : super(key: key);
 
   @override
   State<PilotPanel> createState() => _PilotPanelState();
@@ -23,8 +30,40 @@ class _PilotPanelState extends State<PilotPanel> {
   final _eingabe = TextEditingController();
   final _scroll = ScrollController();
   bool _einstellungen = false;
+  bool _ziehtDatei = false;
+  final List<PilotAnhang> _anhaenge = [];
+  static const _maxAnhang = 15 * 1024 * 1024;
 
   PilotAgent get a => widget.agent;
+  bool get _desktop => a.bildschirm != null;
+
+  Future<void> _dateienAnhaengen(List<String> pfade) async {
+    var summe = _anhaenge.fold<int>(0, (s, x) => s + x.daten.length);
+    for (final pfad in pfade) {
+      final f = File(pfad);
+      if (!await f.exists()) continue;
+      final groesse = await f.length();
+      final name = pfad.split(Platform.pathSeparator).last;
+      if (summe + groesse > _maxAnhang) {
+        _hinweis('„$name“ ist zu groß für den Chat (zusammen höchstens 15 MB). Für den Kunden-PC: „Dateien übertragen“.');
+        continue;
+      }
+      summe += groesse;
+      _anhaenge.add(PilotAnhang(name, PilotAnhang.mimeFuer(name), await f.readAsBytes()));
+    }
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _waehlen() async {
+    final r = await FilePicker.platform.pickFiles(allowMultiple: true);
+    if (r == null) return;
+    await _dateienAnhaengen(r.files.map((f) => f.path).whereType<String>().toList());
+  }
+
+  void _hinweis(String t) {
+    if (!mounted) return;
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(t)));
+  }
 
   @override
   void initState() {
@@ -54,13 +93,28 @@ class _PilotPanelState extends State<PilotPanel> {
 
   void _senden() {
     final t = _eingabe.text;
+    if (t.trim().isEmpty && _anhaenge.isEmpty) return;
     _eingabe.clear();
-    a.frage(t);
+    final anh = List.of(_anhaenge);
+    setState(() => _anhaenge.clear());
+    a.frage(t, anhaenge: anh);
   }
 
   @override
   Widget build(BuildContext context) {
     final dunkel = Theme.of(context).brightness == Brightness.dark;
+    return DropTarget(
+      onDragEntered: (_) => setState(() => _ziehtDatei = true),
+      onDragExited: (_) => setState(() => _ziehtDatei = false),
+      onDragDone: (d) {
+        setState(() => _ziehtDatei = false);
+        _dateienAnhaengen(d.files.map((f) => f.path).toList());
+      },
+      child: _rahmen(dunkel),
+    );
+  }
+
+  Widget _rahmen(bool dunkel) {
     return ClipRRect(
       borderRadius: BorderRadius.circular(20),
       child: BackdropFilter(
@@ -69,11 +123,13 @@ class _PilotPanelState extends State<PilotPanel> {
           decoration: BoxDecoration(
             color: (dunkel ? const Color(0xFF1B2028) : Colors.white).withOpacity(dunkel ? 0.72 : 0.78),
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: Colors.white.withOpacity(dunkel ? 0.08 : 0.6)),
+            border: Border.all(
+                color: _ziehtDatei ? _cyan : Colors.white.withOpacity(dunkel ? 0.08 : 0.6), width: _ziehtDatei ? 2 : 1),
             boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.18), blurRadius: 30, offset: const Offset(0, 10))],
           ),
           child: Column(children: [
             _kopf(dunkel),
+            if (widget.aktionen.isNotEmpty) _aktionsLeiste(dunkel),
             if (_einstellungen) _einstellungsFeld(dunkel),
             Expanded(
               child: a.nachrichten.isEmpty
@@ -107,12 +163,43 @@ class _PilotPanelState extends State<PilotPanel> {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('Pilot', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: dunkel ? Colors.white : _nacht)),
-              Text('KI-Analyse · ${a.plattform}', style: TextStyle(fontSize: 11, color: dunkel ? Colors.white54 : Colors.black45)),
+              Text('${_desktop ? 'Sieht und bedient den Bildschirm' : 'KI-Analyse'} · ${a.plattform}', style: TextStyle(fontSize: 11, color: dunkel ? Colors.white54 : Colors.black45)),
             ]),
           ),
           _rundKnopf(Icons.add_comment_outlined, 'Neues Gespräch', a.neu, dunkel),
           _rundKnopf(Icons.tune, 'Einstellungen', () => setState(() => _einstellungen = !_einstellungen), dunkel),
           _rundKnopf(Icons.close, 'Schließen', widget.onClose, dunkel),
+        ]),
+      );
+
+  Widget _aktionsLeiste(bool dunkel) => Padding(
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+        child: Row(children: [
+          for (final (symbol, tip, f) in widget.aktionen)
+            Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: Tooltip(
+                message: tip,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: f,
+                  child: Ink(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: dunkel ? Colors.white.withOpacity(0.07) : Colors.black.withOpacity(0.05),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(symbol, size: 17, color: dunkel ? Colors.white70 : Colors.black54),
+                  ),
+                ),
+              ),
+            ),
+          const Spacer(),
+          if (_desktop)
+            Tooltip(
+              message: a.hatTerminal ? 'Verdecktes Fern-Terminal verbunden' : 'Kein Fern-Terminal – Pilot arbeitet nur über den Bildschirm',
+              child: Icon(Icons.circle, size: 9, color: a.hatTerminal ? const Color(0xFF17C964) : const Color(0xFFF5A524)),
+            ),
         ]),
       );
 
@@ -154,6 +241,25 @@ class _PilotPanelState extends State<PilotPanel> {
     );
   }
 
+  /// Startvorschläge passend zum Betriebssystem der Gegenstelle.
+  List<String> _vorschlaege() {
+    final p = a.plattform;
+    final speziell = p == kPeerPlatformWindows
+        ? 'Welche Gruppenrichtlinien greifen?'
+        : p == kPeerPlatformMacOS
+            ? 'Warum ist der Mac so langsam?'
+            : 'Welche Dienste sind fehlgeschlagen?';
+    if (_desktop) {
+      return [
+        'Was ist gerade auf dem Bildschirm offen?',
+        'Mach eine Systemanalyse',
+        p == kPeerPlatformWindows ? 'Öffne die Druckereinstellungen' : 'Öffne die Systemeinstellungen',
+        'Drucker druckt nicht',
+      ];
+    }
+    return ['Mach eine Systemanalyse', 'Sind Updates offen?', speziell, 'Drucker druckt nicht'];
+  }
+
   Widget _leer(bool dunkel) => Center(
         child: Padding(
           padding: const EdgeInsets.all(28),
@@ -164,17 +270,18 @@ class _PilotPanelState extends State<PilotPanel> {
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: dunkel ? Colors.white : _nacht)),
             const SizedBox(height: 6),
-            Text('Pilot analysiert mit lesenden Befehlen. Änderungen schlägt er nur vor – du entscheidest und drückst Enter.',
+            Text(
+                _desktop
+                    ? 'Sag Pilot, was zu tun ist – er sieht den Bildschirm des Kunden, öffnet Menüs, Einstellungen und Ordner und nutzt nebenbei das Terminal. '
+                        'Hinsehen und Lesen geht sofort; bevor er klickt oder tippt, gibst du die Aufgabe einmal frei. Dateien kannst du hier hineinziehen. '
+                        'Bildschirmfotos gehen dabei an Google Gemini. Nur du siehst diese Leiste.'
+                    : 'Beschreib das Problem – Pilot untersucht den Rechner selbst. Er liest nur; bevor er etwas ändert, fragt er dich, ein Klick gibt frei. '
+                        'Dein Gemini-Schlüssel bleibt auf deinem Rechner, das Admin-Kennwort des Kunden auf seinem.',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 12, color: dunkel ? Colors.white60 : Colors.black54)),
             const SizedBox(height: 14),
             Wrap(spacing: 6, runSpacing: 6, alignment: WrapAlignment.center, children: [
-              for (final v in [
-                'Mach eine Systemanalyse',
-                'Warum geht das Internet nicht?',
-                'Welche Gruppenrichtlinien greifen?',
-                'Drucker druckt nicht',
-              ])
+              for (final v in _vorschlaege())
                 ActionChip(
                   label: Text(v, style: const TextStyle(fontSize: 12)),
                   shape: const StadiumBorder(),
@@ -223,6 +330,24 @@ class _PilotPanelState extends State<PilotPanel> {
         return _befehlKarte(n, dunkel);
       case PilotRolle.vorschlag:
         return _vorschlagKarte(n, dunkel);
+      case PilotRolle.steuerung:
+        return _steuerungKarte(n, dunkel);
+      case PilotRolle.aktion:
+        return Padding(
+          padding: const EdgeInsets.symmetric(vertical: 3),
+          child: Row(children: [
+            n.laeuft
+                ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: _cyan))
+                : const Icon(Icons.mouse_outlined, size: 15, color: _cyan),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(n.text,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 11.5, color: dunkel ? Colors.white60 : Colors.black54)),
+            ),
+          ]),
+        );
     }
   }
 
@@ -274,10 +399,9 @@ class _PilotPanelState extends State<PilotPanel> {
         const SizedBox(height: 10),
         if (n.status == VorschlagStatus.offen)
           Wrap(spacing: 8, runSpacing: 8, children: [
+            _pille('Ausführen', Icons.play_arrow_rounded, () => a.ausfuehrenLassen(n), primaer: true),
             if (n.istAenderung)
-              _pille('Ins Terminal übernehmen', Icons.keyboard_return, () => a.uebernehmen(n), primaer: true)
-            else
-              _pille('Ausführen', Icons.play_arrow_rounded, () => a.ausfuehrenLassen(n), primaer: true),
+              _pille('Nur ins Terminal', Icons.keyboard_return, () => a.uebernehmen(n)),
             _pille('Ablehnen', Icons.close, () => a.ablehnen(n)),
           ]),
         if (n.status == VorschlagStatus.uebernommen) ...[
@@ -292,6 +416,35 @@ class _PilotPanelState extends State<PilotPanel> {
       ]),
     );
   }
+
+  Widget _steuerungKarte(PilotNachricht n, bool dunkel) => _glasKarte(
+        dunkel,
+        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            const Icon(Icons.touch_app_outlined, size: 18, color: Color(0xFFF5A524)),
+            const SizedBox(width: 8),
+            Expanded(
+                child: Text('Pilot möchte den Bildschirm bedienen',
+                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: dunkel ? Colors.white : _nacht))),
+            _statusMarke(n),
+          ]),
+          if (n.text.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text('Erster Schritt: ${n.text}',
+                style: TextStyle(fontSize: 12.5, height: 1.35, color: dunkel ? Colors.white70 : Colors.black87)),
+          ],
+          const SizedBox(height: 6),
+          Text('Gilt für diese Aufgabe. Jeder Schritt erscheint hier, „Stopp“ hält Pilot sofort an.',
+              style: TextStyle(fontSize: 11.5, color: dunkel ? Colors.white54 : Colors.black45)),
+          if (n.status == VorschlagStatus.offen) ...[
+            const SizedBox(height: 10),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              _pille('Freigeben', Icons.check_rounded, () => a.steuerungFreigeben(n), primaer: true),
+              _pille('Ablehnen', Icons.close, () => a.steuerungAblehnen(n)),
+            ]),
+          ],
+        ]),
+      );
 
   Widget _statusMarke(PilotNachricht n) {
     final (String t, Color c) = switch (n.status) {
@@ -391,7 +544,22 @@ class _PilotPanelState extends State<PilotPanel> {
 
   Widget _eingabeZeile(bool dunkel) => Padding(
         padding: const EdgeInsets.fromLTRB(12, 6, 12, 12),
-        child: Row(children: [
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          if (_anhaenge.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Wrap(spacing: 6, runSpacing: 6, children: [
+                for (final x in List.of(_anhaenge))
+                  InputChip(
+                    avatar: Icon(x.mime.startsWith('image/') ? Icons.image_outlined : Icons.insert_drive_file_outlined, size: 16),
+                    label: Text(x.name, style: const TextStyle(fontSize: 11.5), overflow: TextOverflow.ellipsis),
+                    onDeleted: () => setState(() => _anhaenge.remove(x)),
+                  ),
+              ]),
+            ),
+          Row(children: [
+          _rundKnopf(Icons.attach_file_rounded, 'Datei anhängen (oder hineinziehen)', _waehlen, dunkel),
+          const SizedBox(width: 4),
           Expanded(
             child: CallbackShortcuts(
               bindings: {const SingleActivator(LogicalKeyboardKey.enter): _senden},
@@ -401,7 +569,7 @@ class _PilotPanelState extends State<PilotPanel> {
                 maxLines: 4,
                 style: const TextStyle(fontSize: 13),
                 decoration: InputDecoration(
-                  hintText: 'Frag Pilot …',
+                  hintText: _desktop ? 'Sag Pilot, was zu tun ist …' : 'Frag Pilot …',
                   filled: true,
                   fillColor: dunkel ? Colors.black.withOpacity(0.25) : Colors.white,
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: BorderSide.none),
@@ -422,6 +590,7 @@ class _PilotPanelState extends State<PilotPanel> {
               child: const Icon(Icons.arrow_upward_rounded, color: Colors.white, size: 20),
             ),
           ),
+        ]),
         ]),
       );
 }

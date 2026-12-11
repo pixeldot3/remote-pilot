@@ -1,4 +1,4 @@
-// Remote Pilot – kleine Oberflächen-Bausteine: Fußzeile (Hell/Dunkel + Trendtreiber),
+// Deskpilot – kleine Oberflächen-Bausteine: Fußzeile (Hell/Dunkel + Trendtreiber),
 // Einführung beim ersten Verbinden, Fenstergröße beim ersten Start.
 
 import 'package:flutter/material.dart';
@@ -11,7 +11,7 @@ import '../common.dart';
 import '../models/platform_model.dart';
 
 const kRpEinfuehrungOption = 'rp-einfuehrung-gesehen';
-const kRpTrendtreiberUrl = 'https://www.trendtreiber.de/?utm_source=remotepilot&utm_medium=app';
+const kRpTrendtreiberUrl = 'https://www.trendtreiber.de/?utm_source=deskpilot&utm_medium=app';
 
 /// Erster Start: Fenster passend zu Bildschirm und Skalierung (statt fester 1280×720).
 Future<void> rpErsteFenstergroesse() async {
@@ -27,7 +27,7 @@ Future<void> rpErsteFenstergroesse() async {
     await windowManager.setSize(Size(breite, hoehe));
     await windowManager.center();
   } catch (e) {
-    debugPrint('Remote Pilot: Fenstergröße beim ersten Start: $e');
+    debugPrint('Deskpilot: Fenstergröße beim ersten Start: $e');
   }
 }
 

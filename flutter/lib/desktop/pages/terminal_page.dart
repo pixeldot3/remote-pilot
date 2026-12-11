@@ -264,7 +264,7 @@ class _TerminalPageState extends State<TerminalPage>
 }
 
 
-/// Remote Pilot: schwebender Glas-Knopf, öffnet die Pilot-Seitenleiste.
+/// Deskpilot: schwebender Glas-Knopf, öffnet die Pilot-Seitenleiste.
 class _PilotKnopf extends StatelessWidget {
   final VoidCallback onTap;
   const _PilotKnopf({required this.onTap});

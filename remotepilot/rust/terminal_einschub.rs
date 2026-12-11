@@ -1,9 +1,9 @@
-        // Remote Pilot: Admin-Freigabe des Kunden (askpass) für sudo im Terminal.
+        // Deskpilot: Admin-Freigabe des Kunden (askpass) für sudo im Terminal.
         #[cfg(not(target_os = "windows"))]
         for (k, v) in crate::pilot_sudo::umgebung() {
             cmd.env(k, v);
         }
-        // Remote Pilot: im Flatpak die Login-Shell des Nutzers auf dem Host starten,
+        // Deskpilot: im Flatpak die Login-Shell des Nutzers auf dem Host starten,
         // nicht im Sandkasten (braucht --talk-name=org.freedesktop.Flatpak).
         #[cfg(target_os = "linux")]
         if std::path::Path::new("/.flatpak-info").exists() {

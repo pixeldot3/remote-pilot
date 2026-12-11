@@ -1,4 +1,4 @@
-// Remote Pilot – Sitzungsleiste oben in der Fernsitzung: dunkles Glas, beschriftete Knöpfe,
+// Deskpilot – Sitzungsleiste oben in der Fernsitzung: dunkles Glas, beschriftete Knöpfe,
 // einheitliche Symbole. Eingehängt in _IconMenuButton/_IconSubmenuButton von remote_toolbar.dart;
 // Knöpfe ohne Eintrag hier (z. B. in Untermenüs) bleiben wie im Original.
 

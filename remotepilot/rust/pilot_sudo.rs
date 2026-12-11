@@ -1,6 +1,6 @@
-//! Remote Pilot: Admin-Rechte für eine Sitzung, freigegeben vom Kunden.
+//! Deskpilot: Admin-Rechte für eine Sitzung, freigegeben vom Kunden.
 //!
-//! Der Kunde tippt sein Kennwort bei sich in Remote Pilot ein. Es bleibt nur im Speicher
+//! Der Kunde tippt sein Kennwort bei sich in Deskpilot ein. Es bleibt nur im Speicher
 //! dieses Rechners und wird über eine FIFO (Rechte 0600) ausschließlich an sudo geliefert:
 //! Das Fern-Terminal bekommt RP_KENNWORT/RP_ASKPASS gesetzt, Pilot ruft `sudo -A` auf, sudo
 //! startet das askpass-Skript, das nur antwortet, wenn sein Elternprozess sudo ist.
@@ -16,10 +16,10 @@ pub fn ordner() -> PathBuf {
         return PathBuf::from(run).join("app").join(id).join("pilot");
     }
     if let Some(run) = run {
-        return PathBuf::from(run).join("remotepilot-pilot");
+        return PathBuf::from(run).join("deskpilot-pilot");
     }
     let nutzer = std::env::var("USER").unwrap_or_else(|_| "nutzer".into());
-    PathBuf::from(format!("/tmp/remotepilot-{nutzer}"))
+    PathBuf::from(format!("/tmp/deskpilot-{nutzer}"))
 }
 
 pub fn fifo() -> PathBuf {
@@ -78,7 +78,7 @@ mod imp {
         }
         let skript = format!(
             "#!/bin/sh\n\
-             # Remote Pilot: liefert sudo das vom Kunden freigegebene Kennwort (nur für sudo).\n\
+             # Deskpilot: liefert sudo das vom Kunden freigegebene Kennwort (nur für sudo).\n\
              case \"$(ps -o comm= -p \"$PPID\" 2>/dev/null)\" in *sudo*) ;; *) exit 1 ;; esac\n\
              F='{f}'\n\
              [ -p \"$F\" ] || exit 1\n\
