@@ -163,7 +163,7 @@ class _PilotPanelState extends State<PilotPanel> {
         : p == kPeerPlatformMacOS
             ? 'Warum ist der Mac so langsam?'
             : 'Welche Dienste sind fehlgeschlagen?';
-    return ['Mach eine Systemanalyse', 'Warum geht das Internet nicht?', speziell, 'Drucker druckt nicht'];
+    return ['Mach eine Systemanalyse', 'Sind Updates offen?', speziell, 'Drucker druckt nicht'];
   }
 
   Widget _leer(bool dunkel) => Center(
@@ -176,7 +176,8 @@ class _PilotPanelState extends State<PilotPanel> {
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: dunkel ? Colors.white : _nacht)),
             const SizedBox(height: 6),
-            Text('Pilot analysiert selbst. Änderungen führt er aus, sobald du sie mit einem Klick freigibst.',
+            Text('Beschreib das Problem – Pilot untersucht den Rechner selbst. Er liest nur; bevor er etwas ändert, fragt er dich, ein Klick gibt frei. '
+                'Dein Gemini-Schlüssel bleibt auf deinem Rechner, das Admin-Kennwort des Kunden auf seinem.',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 12, color: dunkel ? Colors.white60 : Colors.black54)),
             const SizedBox(height: 14),

@@ -188,6 +188,25 @@ ersetze(sm, "      if (desktopType == DesktopType.cm && _clients.isEmpty) {\n   
         "      if (_clients.every((c) => c.disconnected)) bind.cmPilotSudoClear();\n"
         "      if (desktopType == DesktopType.cm && _clients.isEmpty) {\n        hideCmWindow();")
 
+# ---- Oberfläche: Fenstergröße beim ersten Start, Fußzeile, Einführung -------------
+cm_ = "flutter/lib/common.dart"
+ersetze(cm_, "        // Center the main window only if no position is saved (on first run).\n        if (isWindows || isLinux) {\n          await windowManager.center();\n        }\n",
+        "        // Center the main window only if no position is saved (on first run).\n        if (isWindows || isLinux) {\n          await windowManager.center();\n        }\n"
+        "        // Remote Pilot: erster Start → Größe passend zu Bildschirm und Skalierung\n"
+        "        await rpErsteFenstergroesse();\n")
+ersetze(cm_, "import 'package:flutter_hbb/utils/multi_window_manager.dart';\n",
+        "import 'package:flutter_hbb/utils/multi_window_manager.dart';\nimport 'package:flutter_hbb/pilot/rp_oberflaeche.dart';\n")
+
+hp = "flutter/lib/desktop/pages/desktop_home_page.dart"
+ersetze(hp, "import '../widgets/button.dart';\n", "import '../widgets/button.dart';\nimport '../../pilot/rp_oberflaeche.dart';\n")
+ersetze(hp, "                Expanded(child: Container())\n              ],\n",
+        "                Expanded(child: Container()),\n                if (!isOutgoingOnly) const RpFussleiste(),\n              ],\n")
+
+rp = "flutter/lib/desktop/pages/remote_page.dart"
+ersetze(rp, "import '../widgets/remote_toolbar.dart';\n", "import '../widgets/remote_toolbar.dart';\nimport '../../pilot/rp_oberflaeche.dart';\n")
+ersetze(rp, "  void initState() {\n    super.initState();\n",
+        "  void initState() {\n    super.initState();\n    rpEinfuehrungZeigen(context);\n")
+
 if fehler:
     print("ACHTUNG:\n" + "\n".join("  " + f for f in fehler))
     sys.exit(1)
