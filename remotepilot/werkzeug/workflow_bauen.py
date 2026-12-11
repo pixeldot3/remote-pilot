@@ -132,5 +132,14 @@ text = text.replace("    needs: [validate-update-metadata-keys]\n", "")
 text = re.sub(r"needs: \[validate-update-metadata-keys, ", "needs: [", text)
 if "validate-update-metadata-keys" in text:
     raise SystemExit("validate-update-metadata-keys wird noch referenziert")
+# Bridge aus unserem angepassten Code erzeugen (eigene FFI-Funktionen, z. B. cm_pilot_sudo_*)
+text = text.replace("    uses: ./.github/workflows/bridge.yml\n", "    uses: ./.github/workflows/remotepilot-bridge.yml\n")
+bruecke = (WURZEL / ".github/workflows/bridge.yml").read_text(encoding="utf-8")
+anker = "          submodules: recursive\n\n      - name: Install prerequisites\n"
+if anker not in bruecke:
+    raise SystemExit("bridge.yml: Checkout-Schritt nicht gefunden")
+bruecke = bruecke.replace(anker, "          submodules: recursive\n" + ANWENDEN + "\n      - name: Install prerequisites\n", 1)
+bruecke = "# AUTOMATISCH ERZEUGT von remotepilot/werkzeug/workflow_bauen.py – nicht von Hand ändern.\n" + bruecke
+(WURZEL / ".github/workflows/remotepilot-bridge.yml").write_text(bruecke, encoding="utf-8")
 (WURZEL / ".github/workflows/remotepilot-build.yml").write_text(text, encoding="utf-8")
 print("remotepilot-build.yml erzeugt:", ", ".join(BEHALTEN))

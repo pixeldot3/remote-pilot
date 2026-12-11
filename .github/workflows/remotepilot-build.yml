@@ -85,7 +85,7 @@ permissions:
 
 jobs:
   generate-bridge:
-    uses: ./.github/workflows/bridge.yml
+    uses: ./.github/workflows/remotepilot-bridge.yml
     with:
       use-cache: false
 
